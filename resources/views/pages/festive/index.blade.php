@@ -44,6 +44,8 @@
         <x-festive.programme :settings="$settings" />
     @endif
 
+    <x-festive.spa-package />
+
     @if ($settings?->booking_cta_visible ?? true)
         <x-festive.booking-cta :settings="$settings" :image="$bookingCtaImage" />
     @endif
