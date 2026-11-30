@@ -48,6 +48,7 @@ class BlogNewsForm
 
                                 DatePicker::make('published_at')
                                     ->label('Published Date')
+                                    ->required()
                                     ->native(false)
                                     ->default(today()),
 

@@ -23,18 +23,19 @@ class GoTymeRetreatArticleTest extends TestCase
 
     public function test_article_has_local_photography_seo_and_canonical_discovery(): void
     {
-        $blog = BlogNews::where('slug', BlogNews::GO_TYME_SLUG)->firstOrFail();
+        $blog = BlogNews::where('slug', BlogNews::WELLNESS_RETREAT_SLUG)->firstOrFail();
         $response = $this->get($blog->publicUrl())->assertOk();
         $html = $response->getContent();
-        $response->assertSee('<title>Go Tyme Group Retreat in Bali | Nandini Jungle</title>', false)
-            ->assertSee('<link rel="canonical" href="https://nandinibali.com/blog/go-tyme-group-retreat-bali-2026">', false)
+        $response->assertSee('<title>Wellness Group Retreat in Bali | Nandini Jungle</title>', false)
+            ->assertSee('<link rel="canonical" href="https://nandinibali.com/blog/wellness-group-retreat-bali-2026">', false)
             ->assertSee('https://nandinibali.com/images/go-tyme-images/optimized/08615-1600.webp', false)
             ->assertSee('data-retreat-lightbox', false)
             ->assertSee('data-gtm-section="hero"', false)
             ->assertSee('data-gtm-section="article_intro"', false)
             ->assertSee('Share this article')
             ->assertDontSee('The Nandini Journal · Group Retreats')
-            ->assertDontSee('Go Tyme Indonesia')
+            ->assertSee('Wellness Group Retreat')
+            ->assertDontSee('Go Tyme')
             ->assertDontSee('noindex');
         $this->assertSame(1, preg_match_all('/<h1\b/', $html));
         $this->assertSame(90, preg_match_all('/data-retreat-photo\s/', $html));
@@ -52,12 +53,18 @@ class GoTymeRetreatArticleTest extends TestCase
             ->assertSee('/images/go-tyme-images/optimized/08615-960.webp', false)
             ->assertDontSee('/storage//images/go-tyme-images');
         $this->get(route('blog.show', $blog->slug))->assertRedirect($blog->publicUrl())->assertStatus(301);
+        $this->assertSame('http://nandinibali.test/blog/wellness-group-retreat-bali-2026', $blog->publicUrl());
+
+        // Former Go Tyme addresses keep working for existing links and search results.
+        foreach (['/blog/go-tyme-group-retreat-bali-2026', '/blog-news/go-tyme-group-retreat-bali-2026'] as $old) {
+            $this->get('http://nandinibali.test'.$old)->assertStatus(301)->assertRedirect($blog->publicUrl());
+        }
         $this->get(route('sitemap'))->assertOk()->assertSee($blog->publicUrl(), false);
     }
 
     public function test_drafts_and_scheduled_articles_stay_private_but_signed_previews_work(): void
     {
-        $blog = BlogNews::where('slug', BlogNews::GO_TYME_SLUG)->firstOrFail();
+        $blog = BlogNews::where('slug', BlogNews::WELLNESS_RETREAT_SLUG)->firstOrFail();
         foreach ([['is_active' => false], ['is_active' => true, 'published_at' => today()->addDay()]] as $state) {
             $blog->update($state);
             $this->get($blog->publicUrl())->assertRedirect(route('blog.index'));
@@ -77,7 +84,7 @@ class GoTymeRetreatArticleTest extends TestCase
             'slug' => 'existing-journal-story', 'description' => '<p>Existing editorial content.</p>',
             'is_active' => true,
         ]);
-        $retreat = BlogNews::where('slug', BlogNews::GO_TYME_SLUG)->firstOrFail();
+        $retreat = BlogNews::where('slug', BlogNews::WELLNESS_RETREAT_SLUG)->firstOrFail();
         $this->get($blog->publicUrl())->assertOk()
             ->assertSee('Existing editorial content.')
             ->assertSee('https://nandinibali.com/blog-news/existing-journal-story', false)
@@ -102,12 +109,47 @@ class GoTymeRetreatArticleTest extends TestCase
         foreach (array_merge([$content['hero']], array_column($content['sections'], 'featured')) as $id) {
             $this->assertFileExists(public_path('images/go-tyme-images/optimized/'.$id.'-1600.webp'));
         }
-        $blog = BlogNews::where('slug', BlogNews::GO_TYME_SLUG)->firstOrFail();
+        $blog = BlogNews::where('slug', BlogNews::WELLNESS_RETREAT_SLUG)->firstOrFail();
         $blog->update(['is_active' => false, 'title' => 'Editorial review']);
         $migration = require database_path('migrations/2026_11_02_000001_create_go_tyme_retreat_article.php');
         $migration->up();
         $this->assertSame('Editorial review', $blog->fresh()->title);
         $this->assertFalse($blog->fresh()->is_active);
         $this->assertSame(89, $blog->sections()->withCount('images')->get()->sum('images_count'));
+    }
+
+    public function test_wellness_rename_restores_a_missing_published_date_so_the_article_lists_on_page_one(): void
+    {
+        $blog = BlogNews::where('slug', BlogNews::WELLNESS_RETREAT_SLUG)->firstOrFail();
+        // State before the rename, as on the live site.
+        $blog->update([
+            'slug' => BlogNews::LEGACY_GO_TYME_SLUG,
+            'published_at' => null,
+            'title' => 'Six Days: Go Tyme Group at Nandini',
+        ]);
+        $photo = $blog->sections()->orderBy('sort_order')->first()->images()->orderBy('sort_order')->first();
+        $photo->update(['image_alt' => 'Go Tyme Group on the deck']);
+
+        $migration = require database_path('migrations/2026_12_01_000001_rename_go_tyme_retreat_to_wellness.php');
+        $migration->up();
+        $migration->up(); // safe to rerun
+
+        $blog->refresh();
+        $photo->refresh();
+        $this->assertSame('Six Days: Wellness Group at Nandini', $blog->title);
+        $this->assertSame($blog->created_at->toDateString(), $blog->published_at->toDateString());
+        $this->assertSame('Wellness Group on the deck', $photo->image_alt);
+        $this->assertStringContainsString('/go-tyme-images/', $photo->image);
+        $this->assertSame(BlogNews::WELLNESS_RETREAT_SLUG, $blog->slug);
+
+        // Ten older posts fill page one; the restored date must keep this article on it.
+        foreach (range(1, 10) as $i) {
+            BlogNews::query()->create([
+                'type' => 'blog', 'slug' => 'older-post-'.$i, 'title' => 'Older post '.$i,
+                'is_active' => true, 'published_at' => $blog->published_at->copy()->subDays($i),
+            ]);
+        }
+
+        $this->get(route('blog.index'))->assertOk()->assertSee($blog->publicUrl(), false);
     }
 }

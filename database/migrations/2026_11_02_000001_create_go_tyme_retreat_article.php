@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         // Preserve any existing editorial changes and publication permissions.
-        if (DB::table('blog_news')->where('slug', BlogNews::GO_TYME_SLUG)->exists()) {
+        if (DB::table('blog_news')->whereIn('slug', [BlogNews::LEGACY_GO_TYME_SLUG, BlogNews::WELLNESS_RETREAT_SLUG])->exists()) {
             return;
         }
 
@@ -18,7 +18,7 @@ return new class extends Migration
             $now = now();
             $blogId = DB::table('blog_news')->insertGetId([
                 'type' => 'blog',
-                'slug' => BlogNews::GO_TYME_SLUG,
+                'slug' => BlogNews::LEGACY_GO_TYME_SLUG,
                 'title' => 'Six Days of Connection in the Jungle: Go Tyme Group at Nandini',
                 'subtitle' => 'A Shared Journey of Reflection, Nature, and Balinese Traditions',
                 'excerpt' => 'Seventeen guests, six days and five nights in Payangan: a photographic story of reflection, jungle surroundings, Balinese traditions and time shared at Nandini.',

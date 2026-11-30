@@ -31,7 +31,7 @@
                     $title = $item->title ?? $item->name ?? '';
                     $sectionImage = $item->images?->first();
                     $image = $item->card_image ?? $item->hero_image ?? $item->image ?? $sectionImage?->image ?? null;
-                    $imageUrl = $item instanceof \App\Models\BlogNews && $item->slug === \App\Models\BlogNews::GO_TYME_SLUG
+                    $imageUrl = $item instanceof \App\Models\BlogNews && $item->slug === \App\Models\BlogNews::WELLNESS_RETREAT_SLUG
                         ? asset(ltrim($image, '/'))
                         : asset('storage/' . $image);
                     $alt = $item->card_image_alt ?? $item->hero_image_alt ?? $item->image_alt ?? $sectionImage?->image_alt ?? ($title ?: 'Gallery image');
@@ -41,7 +41,7 @@
                     if (! empty($item->show_url)) {
                     $url = $item->show_url;
                     } elseif ($routeName && \Illuminate\Support\Facades\Route::has($routeName)) {
-                    $url = $item instanceof \App\Models\BlogNews && $item->slug === \App\Models\BlogNews::GO_TYME_SLUG ? $item->publicUrl() : route($routeName, $item->slug);
+                    $url = $item instanceof \App\Models\BlogNews && $item->slug === \App\Models\BlogNews::WELLNESS_RETREAT_SLUG ? $item->publicUrl() : route($routeName, $item->slug);
                     }
 
                     $excerptSummary = html_entity_decode(strip_tags((string) ($item->excerpt ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8');

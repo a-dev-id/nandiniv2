@@ -9,7 +9,10 @@ use Illuminate\Support\Str;
 
 class BlogNews extends Model
 {
-    public const GO_TYME_SLUG = 'go-tyme-group-retreat-bali-2026';
+    public const WELLNESS_RETREAT_SLUG = 'wellness-group-retreat-bali-2026';
+
+    /** Former slug of the Wellness retreat article; its URLs redirect permanently. */
+    public const LEGACY_GO_TYME_SLUG = 'go-tyme-group-retreat-bali-2026';
 
     protected $table = 'blog_news';
 
@@ -104,13 +107,13 @@ class BlogNews extends Model
 
     public function publicPath(): string
     {
-        return ($this->slug === self::GO_TYME_SLUG ? '/blog/' : '/blog-news/').$this->slug;
+        return ($this->slug === self::WELLNESS_RETREAT_SLUG ? '/blog/' : '/blog-news/').$this->slug;
     }
 
     public function publicUrl(): string
     {
-        return $this->slug === self::GO_TYME_SLUG
-            ? route('blog.go-tyme')
+        return $this->slug === self::WELLNESS_RETREAT_SLUG
+            ? route('blog.wellness-retreat')
             : route('blog.show', $this->slug);
     }
 }

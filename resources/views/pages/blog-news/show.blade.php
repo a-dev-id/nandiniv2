@@ -7,7 +7,7 @@ $metaDescription = $blog->meta_description
 
 $siteUrl = rtrim(config('resort.url'), '/');
 $canonical = $siteUrl.$blog->publicPath();
-$isRetreat = $blog->slug === \App\Models\BlogNews::GO_TYME_SLUG;
+$isRetreat = $blog->slug === \App\Models\BlogNews::WELLNESS_RETREAT_SLUG;
 
 $metaImage = $blog->hero_image
 ?? $blog->card_image
@@ -165,7 +165,7 @@ $structuredData = array_filter([
                 <ol class="flex flex-wrap gap-2">
                     <li><a class="hover:underline" href="{{ route('home') }}">Home</a><span class="ml-2" aria-hidden="true">/</span></li>
                     <li><a class="hover:underline" href="{{ route('blog.index') }}">Blog &amp; News</a><span class="ml-2" aria-hidden="true">/</span></li>
-                    <li aria-current="page">Go Tyme Group Retreat</li>
+                    <li aria-current="page">Wellness Group Retreat</li>
                 </ol>
             </nav>
             @endif

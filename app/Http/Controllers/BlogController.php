@@ -67,7 +67,7 @@ class BlogController extends Controller
             return redirect()->route('blog.index', [], 301);
         }
 
-        if ($blog->slug === BlogNews::GO_TYME_SLUG && request()->routeIs('blog.show')) {
+        if ($blog->slug === BlogNews::WELLNESS_RETREAT_SLUG && request()->routeIs('blog.show')) {
             return redirect()->to($blog->publicUrl(), 301);
         }
 

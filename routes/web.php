@@ -306,9 +306,13 @@ Route::domain(config('domains.main'))->group(function (): void {
     Route::get('/blog-news', [BlogController::class, 'index'])
         ->name('blog.index');
 
-    Route::get('/blog/go-tyme-group-retreat-bali-2026', [BlogController::class, 'show'])
-        ->defaults('slug', \App\Models\BlogNews::GO_TYME_SLUG)
-        ->name('blog.go-tyme');
+    Route::get('/blog/wellness-group-retreat-bali-2026', [BlogController::class, 'show'])
+        ->defaults('slug', \App\Models\BlogNews::WELLNESS_RETREAT_SLUG)
+        ->name('blog.wellness-retreat');
+
+    // Former Go Tyme addresses of the same article.
+    Route::permanentRedirect('/blog/go-tyme-group-retreat-bali-2026', '/blog/wellness-group-retreat-bali-2026');
+    Route::permanentRedirect('/blog-news/go-tyme-group-retreat-bali-2026', '/blog/wellness-group-retreat-bali-2026');
 
     Route::get('/blog-news/page/{page}', [BlogController::class, 'index'])
         ->whereNumber('page')
