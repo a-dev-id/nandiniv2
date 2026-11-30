@@ -66,3 +66,6 @@ Thumbs.db
 # Optional local development environments
 Homestead.json
 Homestead.yaml
+
+# Release zips built by "php artisan release"
+/releases/
