@@ -44,6 +44,31 @@ class ReleaseCommandTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_old_release_zips_are_removed_but_nothing_else(): void
+    {
+        $dir = $this->root.'/releases';
+        $files = [
+            'app-20261130-112408-edb3831.zip',   // old release: removed
+            'app-20261201-090000-4775def.zip',   // new release: kept
+            'other-20261130-112408-edb3831.zip', // another project's zip: kept
+            'my-backup.zip',                     // not made by the command: kept
+            'notes.txt',
+        ];
+
+        foreach ($files as $file) {
+            File::ensureDirectoryExists($dir);
+            File::put($dir.'/'.$file, 'x');
+        }
+
+        $deleted = (new ReleaseCommand)->removeOldReleases($dir, 'app', 'app-20261201-090000-4775def.zip');
+
+        $this->assertSame(['app-20261130-112408-edb3831.zip'], $deleted);
+        $this->assertSame(
+            ['app-20261201-090000-4775def.zip', 'my-backup.zip', 'notes.txt', 'other-20261130-112408-edb3831.zip'],
+            collect(File::files($dir))->map->getFilename()->sort()->values()->all(),
+        );
+    }
+
     public function test_release_contains_only_runtime_files(): void
     {
         $files = array_keys((new ReleaseCommand)->projectFiles($this->root));

@@ -107,6 +107,15 @@ class ReleaseCommand extends Command
             File::deleteDirectory($staging);
         }
 
+        // Only after the new zip succeeded, and only zips this command named itself.
+        if (! $this->option('output')) {
+            $removed = $this->removeOldReleases(dirname($output), basename($root), basename($output));
+
+            if ($removed !== []) {
+                $this->components->info('Removed old release zip(s): '.implode(', ', $removed));
+            }
+        }
+
         $this->newLine();
         $this->components->twoColumnDetail('Release', $output);
         $this->components->twoColumnDetail('Files', number_format($count));
@@ -284,6 +293,26 @@ class ReleaseCommand extends Command
         }
 
         return count($files);
+    }
+
+    /**
+     * Deletes earlier "<project>-<date>-<time>-<commit>.zip" files, keeping $keep.
+     *
+     * @return list<string> the deleted file names
+     */
+    public function removeOldReleases(string $directory, string $project, string $keep): array
+    {
+        $pattern = '/^'.preg_quote($project, '/').'-\d{8}-\d{6}-[\w]+\.zip$/';
+        $deleted = [];
+
+        foreach (File::files($directory) as $file) {
+            if ($file->getFilename() !== $keep && preg_match($pattern, $file->getFilename())) {
+                File::delete($file->getPathname());
+                $deleted[] = $file->getFilename();
+            }
+        }
+
+        return $deleted;
     }
 
     private function runOrFail(string $command, string $path, int $timeout): void
