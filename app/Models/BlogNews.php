@@ -105,6 +105,27 @@ class BlogNews extends Model
         return 'slug';
     }
 
+    /**
+     * URL of a stored image. Imported images are public files ("/images/..."), while
+     * images uploaded in the admin live on the public disk ("blog-news/cards/...").
+     */
+    public static function imageUrl(?string $path, ?string $root = null): ?string
+    {
+        $path = trim((string) $path);
+
+        if ($path === '') {
+            return null;
+        }
+
+        if (preg_match('#^https?://#', $path)) {
+            return $path;
+        }
+
+        $path = str_starts_with($path, '/') ? $path : '/storage/'.$path;
+
+        return $root ? rtrim($root, '/').$path : asset(ltrim($path, '/'));
+    }
+
     public function publicPath(): string
     {
         return ($this->slug === self::WELLNESS_RETREAT_SLUG ? '/blog/' : '/blog-news/').$this->slug;

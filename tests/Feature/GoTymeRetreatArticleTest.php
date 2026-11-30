@@ -118,6 +118,35 @@ class GoTymeRetreatArticleTest extends TestCase
         $this->assertSame(89, $blog->sections()->withCount('images')->get()->sum('images_count'));
     }
 
+    public function test_images_replaced_in_the_admin_load_from_storage_and_the_card_shows_no_date(): void
+    {
+        // As on the live site: card and hero images re-uploaded through the admin.
+        $blog = BlogNews::where('slug', BlogNews::WELLNESS_RETREAT_SLUG)->firstOrFail();
+        $blog->update(['card_image' => 'blog-news/cards/new-card.webp', 'hero_image' => 'blog-news/hero/new-hero.webp']);
+
+        $list = $this->get(route('blog.index'))->assertOk();
+        $list->assertSee('src="http://nandinibali.test/storage/blog-news/cards/new-card.webp"', false)
+            ->assertDontSee('nandinibali.test/blog-news/cards/', false)
+            ->assertDontSee($blog->published_at->format('j F Y'));
+
+        $this->get($blog->publicUrl())->assertOk()
+            ->assertSee('<meta property="og:image" content="https://nandinibali.com/storage/blog-news/hero/new-hero.webp">', false)
+            ->assertDontSee('· '.$blog->published_at->format('j F Y'), false)
+            ->assertSee('"datePublished":"'.$blog->published_at->toDateString().'"', false);
+
+        // Other articles keep their visible date.
+        $other = BlogNews::query()->create([
+            'type' => 'blog', 'slug' => 'other-article', 'title' => 'Other article',
+            'is_active' => true, 'published_at' => '2026-10-01',
+        ]);
+        $this->get($other->publicUrl())->assertOk()->assertSee('· 1 October 2026', false);
+
+        $this->assertSame('http://nandinibali.test/images/go-tyme-images/a.webp', BlogNews::imageUrl('/images/go-tyme-images/a.webp'));
+        $this->assertSame('https://nandinibali.com/storage/blog-news/a.webp', BlogNews::imageUrl('blog-news/a.webp', 'https://nandinibali.com'));
+        $this->assertSame('https://cdn.example.com/a.webp', BlogNews::imageUrl('https://cdn.example.com/a.webp'));
+        $this->assertNull(BlogNews::imageUrl(null));
+    }
+
     public function test_wellness_rename_restores_a_missing_published_date_so_the_article_lists_on_page_one(): void
     {
         $blog = BlogNews::where('slug', BlogNews::WELLNESS_RETREAT_SLUG)->firstOrFail();

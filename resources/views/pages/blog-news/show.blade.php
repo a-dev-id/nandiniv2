@@ -15,7 +15,7 @@ $metaImage = $blog->hero_image
 ?? null;
 
 $metaImageUrl = $isRetreat
-    ? $siteUrl.'/'.ltrim($metaImage, '/')
+    ? \App\Models\BlogNews::imageUrl($metaImage, $siteUrl)
     : \App\Support\SeoStructuredData::image($metaImage, $siteUrl);
 
 $structuredData = array_filter([
@@ -173,7 +173,7 @@ $structuredData = array_filter([
                 <p class="mb-4 text-xs uppercase text-slate-500 sm:text-sm">
                     {{ ucfirst($blog->type) }}
 
-                    @if ($publishedDate)
+                    @if ($publishedDate && ! $isRetreat)
                     · {{ $publishedDate->format('j F Y') }}
                     @endif
                 </p>

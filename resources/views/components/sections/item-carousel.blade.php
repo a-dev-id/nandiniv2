@@ -32,7 +32,7 @@
                     $sectionImage = $item->images?->first();
                     $image = $item->card_image ?? $item->hero_image ?? $item->image ?? $sectionImage?->image ?? null;
                     $imageUrl = $item instanceof \App\Models\BlogNews && $item->slug === \App\Models\BlogNews::WELLNESS_RETREAT_SLUG
-                        ? asset(ltrim($image, '/'))
+                        ? \App\Models\BlogNews::imageUrl($image)
                         : asset('storage/' . $image);
                     $alt = $item->card_image_alt ?? $item->hero_image_alt ?? $item->image_alt ?? $sectionImage?->image_alt ?? ($title ?: 'Gallery image');
 
