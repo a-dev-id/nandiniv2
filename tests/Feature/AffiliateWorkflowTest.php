@@ -572,8 +572,8 @@ class AffiliateWorkflowTest extends TestCase
 
         $response->assertRedirect();
         $target = $response->headers->get('Location');
-        $this->assertSame($approved->affiliate_code, data_get($this->query($target), 'voucher'));
-        $this->assertSame('today', data_get($this->query($target), 'checkin'));
+        $this->assertSame($approved->affiliate_code, data_get($this->queryParams($target), 'voucher'));
+        $this->assertSame('today', data_get($this->queryParams($target), 'checkin'));
         $this->assertStringStartsWith('https://nandinijunglebyhanginggardens.reserve-online.net/', $target);
         $rejected = app(CreateAffiliateService::class)->create($this->profileData(['email' => 'short-rejected@example.com']), AffiliateRegistrationSource::CreatedByNandini, actor: $sales);
         $rejected = app(AffiliateWorkflowService::class)->reject($rejected, $sales, 'Not approved for this test.');
@@ -627,7 +627,7 @@ class AffiliateWorkflowTest extends TestCase
         ], $overrides);
     }
 
-    private function query(string $url): array
+    private function queryParams(string $url): array
     {
         parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
 

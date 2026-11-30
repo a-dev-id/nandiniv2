@@ -138,6 +138,8 @@ class WebsiteContentEditorTest extends TestCase
         preg_match('/wire:snapshot="([^"]+)"/', $response->getContent(), $matches);
         $this->assertNotEmpty($matches);
         $snapshot = html_entity_decode($matches[1], ENT_QUOTES);
+        // The editor replays the snapshot from their own login, not from the admin's session.
+        $this->flushSession();
         $this->actingAs($editor);
         $this->postJson(app(HandleRequests::class)->getUpdateUri(), [
             'components' => [['snapshot' => $snapshot, 'updates' => [], 'calls' => []]],
