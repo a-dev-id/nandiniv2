@@ -338,19 +338,19 @@ $seoFooterLinks = \App\Models\Page::query()
 
             <dl class="mt-8 grid grid-cols-[100px_1fr] gap-x-3 gap-y-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
                 <dt>Amadeus</dt>
-                <dd>: GD DPSNJH</dd>
+                <dd>: SC DPS483</dd>
 
                 <dt>Sabre</dt>
-                <dd>: GD 82513</dd>
+                <dd>: SC 626493</dd>
 
                 <dt>Galileo/Apollo</dt>
-                <dd>: GD 36890</dd>
+                <dd>: SC J6432</dd>
 
                 <dt>Worldspan</dt>
-                <dd>: GD DPSNJ</dd>
+                <dd>: SC 57483</dd>
 
                 <dt>DHISCO</dt>
-                <dd>: GD 47291</dd>
+                <dd>: SC 57483</dd>
             </dl>
         </div>
     </div>
