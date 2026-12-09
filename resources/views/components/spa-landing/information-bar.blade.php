@@ -7,7 +7,7 @@
         $items = [
             ['icon' => 'clock', 'label' => 'Opening Hours', 'value' => '09:00 AM – 10:00 PM'],
             ['icon' => 'calendar', 'label' => 'Booking', 'value' => 'Advance booking recommended'],
-            ['icon' => 'location', 'label' => 'Location', 'value' => 'Nandini Jungle, Payangan, Ubud, Bali'],
+            ['icon' => 'location', 'label' => 'Location', 'value' => 'Nandini Jungle, Ubud, Bali'],
             [
                 'icon' => 'phone',
                 'label' => 'Reservations',

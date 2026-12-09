@@ -22,11 +22,11 @@ class HomepageSubtitleTest extends TestCase
             'page_name' => 'Home Page',
             'title' => 'Nandini Jungle by Hanging Gardens',
             'slug' => 'home',
-            'subtitle' => 'A Luxury Jungle Resort in Payangan, Greater Ubud, Bali',
+            'subtitle' => 'A Luxury Jungle Resort in Ubud, Bali',
             'description' => '<p>Database-managed homepage introduction.</p>',
             'hero_image' => 'pages/hero/74e30cb4-6fec-4883-8b57-c474baa71740.webp',
             'meta_title' => 'Nandini Jungle by Hanging Gardens | Luxury Resort Ubud Bali',
-            'meta_description' => 'Nandini Jungle by Hanging Gardens is a luxury jungle resort in Payangan, Ubud, Bali with private villas, Royal Suites, spa, dining and Ayung River views.',
+            'meta_description' => 'Nandini Jungle by Hanging Gardens is a luxury jungle resort in Ubud, Bali with private villas, Royal Suites, spa, dining and Ayung River views.',
             'is_active' => true,
         ]);
         $page->save();
@@ -37,13 +37,13 @@ class HomepageSubtitleTest extends TestCase
             ->assertOk()
             ->assertViewIs('pages.home')
             ->assertSee('<title>Nandini Jungle by Hanging Gardens | Luxury Resort Ubud Bali</title>', false)
-            ->assertSee('<meta name="description" content="Nandini Jungle by Hanging Gardens is a luxury jungle resort in Payangan, Ubud, Bali with private villas, Royal Suites, spa, dining and Ayung River views.">', false)
+            ->assertSee('<meta name="description" content="Nandini Jungle by Hanging Gardens is a luxury jungle resort in Ubud, Bali with private villas, Royal Suites, spa, dining and Ayung River views.">', false)
             ->assertSee('<link rel="canonical" href="http://nandinibali.test">', false)
-            ->assertSee('A Luxury Jungle Resort in Payangan, Greater Ubud, Bali')
+            ->assertSee('A Luxury Jungle Resort in Ubud, Bali')
             ->assertSee('Database-managed homepage introduction.', false);
 
         $this->assertSame(1, substr_count($response->getContent(), '<h1'));
-        $this->assertSame(1, substr_count($response->getContent(), 'A Luxury Jungle Resort in Payangan, Greater Ubud, Bali'));
+        $this->assertSame(1, substr_count($response->getContent(), 'A Luxury Jungle Resort in Ubud, Bali'));
     }
 
     /** @throws JsonException */
@@ -58,11 +58,11 @@ class HomepageSubtitleTest extends TestCase
             'page_name' => 'Home Page',
             'title' => 'Nandini Jungle by Hanging Gardens',
             'slug' => 'home',
-            'subtitle' => 'A Luxury Jungle Resort in Payangan, Greater Ubud, Bali',
+            'subtitle' => 'A Luxury Jungle Resort in Ubud, Bali',
             'description' => '<p>Homepage introduction.</p>',
             'hero_image' => 'pages/hero/74e30cb4-6fec-4883-8b57-c474baa71740.webp',
             'meta_title' => 'Nandini Jungle by Hanging Gardens | Luxury Resort Ubud Bali',
-            'meta_description' => 'Nandini Jungle by Hanging Gardens is a luxury jungle resort in Payangan, Ubud, Bali with private villas, Royal Suites, spa, dining and Ayung River views.',
+            'meta_description' => 'Nandini Jungle by Hanging Gardens is a luxury jungle resort in Ubud, Bali with private villas, Royal Suites, spa, dining and Ayung River views.',
             'is_active' => true,
         ]);
         $page->save();

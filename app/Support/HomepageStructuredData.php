@@ -115,7 +115,7 @@ final class HomepageStructuredData
     private static function homepageQuestions(): array
     {
         $questions = [
-            ['Where is Nandini Jungle by Hanging Gardens located?', 'Nandini Jungle by Hanging Gardens is located in Banjar Susut, Desa Buahan, Payangan, Bali 80571, Indonesia, overlooking the Ayung River valley in the greater Ubud area.'],
+            ['Where is Nandini Jungle by Hanging Gardens located?', 'Nandini Jungle by Hanging Gardens is located in Banjar Susut, Desa Buahan, within the greater Ubud area of Bali, overlooking the Ayung River valley.'],
             ['What types of accommodations are available at the resort?', 'The resort features private Jungle Villas (including Jungle View, Sunrise View, and Panoramic Jungle View Villas) as well as Royal Suites such as the Private Garden Royal Suite, Jungle View Royal Suite, Panoramic Corner Jacuzzi Royal Suite, and Presidential Royal Suite.'],
             ['What dining options are available at the resort?', 'Dining venues include Wild Ginger Restaurant, serving a blend of authentic local flavors and international cuisine, as well as the Bar & Lounge offering handcrafted cocktails, fine wines, and beverages.'],
             ['When and where is Afternoon Tea served?', 'Afternoon Tea is served at the Lounge and Bar exclusively for guests from 3:00 PM to 5:00 PM, featuring a selection of premium teas and delectable treats.'],

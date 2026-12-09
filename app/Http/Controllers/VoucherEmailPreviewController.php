@@ -93,7 +93,7 @@ class VoucherEmailPreviewController extends Controller
             'recipient_name' => 'Nandini Guest',
             'recipient_email' => 'recipient@example.com',
             'title' => 'Romantic Jungle Escape',
-            'description_snapshot' => '<p>Enjoy an unforgettable escape surrounded by the lush Payangan rainforest.</p>',
+            'description_snapshot' => '<p>Enjoy an unforgettable escape surrounded by lush rainforest in the greater Ubud area.</p>',
             'terms_snapshot' => '<p>Advance reservation is required and the voucher is subject to availability.</p>',
             'original_value' => 2500000,
             'remaining_value' => 1500000,

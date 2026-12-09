@@ -69,7 +69,7 @@ $faqs = $usesHoneymoonSections
     ? ($faqSection?->items ?? [])
     : [
     ['question' => 'Is Nandini Jungle by Hanging Gardens suitable for a honeymoon in Bali?', 'answer' => 'Yes. Nandini offers a secluded rainforest setting, private villas and Royal Suites, spa and wellness experiences, romantic dining and curated activities for couples.'],
-    ['question' => 'Where is Nandini located in relation to Ubud?', 'answer' => 'Nandini Jungle by Hanging Gardens is in Banjar Susut, Desa Buahan, Payangan, within the greater Ubud area of Bali.'],
+    ['question' => 'Where is Nandini located in relation to Ubud?', 'answer' => 'Nandini Jungle by Hanging Gardens is in Banjar Susut, Desa Buahan, within the greater Ubud area of Bali.'],
     ['question' => 'Which villa or suite is best for honeymoon couples?', 'answer' => 'Couples can consider the Panoramic Jungle View Villa, Private Garden Royal Suite or Panoramic Corner Jacuzzi Royal Suite depending on their preferred level of space, privacy and atmosphere.'],
     ['question' => 'Does Nandini offer a honeymoon package?', 'answer' => 'Yes. The honeymoon page features a 4 Days / 3 Nights Honeymoon Package. Visit the package detail page for the latest inclusions and booking information.'],
     ['question' => 'Can couples arrange romantic dining?', 'answer' => 'Yes. Nandini offers romantic and private dining experiences for couples, including experiences suited to honeymoons, anniversaries and proposals.'],
@@ -159,7 +159,7 @@ $faqSchema = [
                 <p class="mb-2 mt-8 text-xs uppercase text-slate-500 sm:text-sm">{{ $intro?->subtitle ?: 'A Honeymoon in Nature' }}</p>
                 <h2 class="mb-3 text-lg font-medium uppercase leading-snug text-slate-700 sm:text-xl">{{ $intro?->title ?: 'Celebrate Your Honeymoon Surrounded by the Rainforest' }}</h2>
                 <div class="space-y-5 text-xs leading-relaxed text-gray-600 [&_p]:mb-5 [&_p:last-child]:mb-0 sm:text-sm">
-                    {!! $intro?->description ?: '<p>Celebrate your honeymoon at Nandini Jungle by Hanging Gardens, a romantic jungle resort in Payangan, within the greater Ubud area of Bali. Set above the Ayung River valley, Nandini offers private jungle villas and Royal Suites, couples spa experiences, romantic dining and memorable moments designed for two.</p><p>Whether you are planning a Bali honeymoon, anniversary or romantic escape, the resort offers a peaceful setting where you can slow down, reconnect and experience Ubud together.</p>' !!}
+                    {!! $intro?->description ?: '<p>Celebrate your honeymoon at Nandini Jungle by Hanging Gardens, a romantic jungle resort within the greater Ubud area of Bali. Set above the Ayung River valley, Nandini offers private jungle villas and Royal Suites, couples spa experiences, romantic dining and memorable moments designed for two.</p><p>Whether you are planning a Bali honeymoon, anniversary or romantic escape, the resort offers a peaceful setting where you can slow down, reconnect and experience Ubud together.</p>' !!}
                 </div>
                 @if (filled($introButtonLabel))
                     <x-buttons.link-button :href="$sectionLink($intro, '#why')" variant="solid" class="mt-8">{{ $introButtonLabel }}</x-buttons.link-button>
