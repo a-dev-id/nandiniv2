@@ -11,10 +11,11 @@
     <div class="max-w-3xl md:max-w-5xl mx-auto">
 
         @if ($showAwards)
-        <div class="mb-10 flex items-center justify-center gap-5 sm:gap-7 md:mb-12 md:gap-8" aria-label="Awards and recognition">
+        <div class="mb-10 flex flex-wrap items-center justify-center gap-5 sm:gap-7 md:mb-12 md:gap-8" aria-label="Awards and recognition">
             <img src="{{ asset('images/awards-best-luxury-jungle-retreat.png') }}" class="h-20 w-auto sm:h-24" width="576" height="725" loading="lazy" alt="Best Luxury Jungle Retreat 2024">
             <img src="{{ asset('images/awards-best-luxury-jungle-retreat-2025.png') }}" class="h-20 w-auto sm:h-24" width="378" height="472" loading="lazy" alt="Best Luxury Jungle Retreat and Spa 2025">
-            <img src="{{ asset('https://static.tacdn.com/img2/travelers_choice/widgets/tchotel_2026_L.png') }}" class="h-20 w-auto sm:h-24" width="160" height="160" loading="lazy" alt="Tripadvisor Travelers' Choice 2026">
+            <img src="{{ asset('https://static.tacdn.com/img2/travelers_choice/widgets/tchotel_2026_L.png') }}" class="h-24 w-auto sm:h-28" width="160" height="160" loading="lazy" alt="Tripadvisor Travelers' Choice 2026">
+            <img src="{{ asset('images/seven-star-2026.png') }}" class="h-14 w-auto sm:h-16" loading="lazy" alt="Best Luxury Jungle Retreat and Spa 2026">
         </div>
         @endif
 

@@ -4,7 +4,6 @@
         description="Paid voucher purchases and completed redemptions."
         collapse-id="voucher-overview"
         collapsible
-        collapsed
     >
         {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\Widgets\View\WidgetsRenderHook::TABLE_WIDGET_START, scopes: static::class) }}
 

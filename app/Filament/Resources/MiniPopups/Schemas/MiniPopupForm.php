@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MiniPopups\Schemas;
 
 use App\Support\FilamentWebpUpload;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -50,6 +51,18 @@ class MiniPopupForm
                                         ['undo', 'redo'],
                                     ])
                                     ->columnSpanFull(),
+
+                                DatePicker::make('valid_start_date')
+                                    ->label('Valid Start Date')
+                                    ->native(false)
+                                    ->live()
+                                    ->helperText('Popup will start showing from this date. Leave blank to show now.'),
+
+                                DatePicker::make('valid_end_date')
+                                    ->label('Valid End Date')
+                                    ->native(false)
+                                    ->minDate(fn (Get $get): ?string => $get('valid_start_date'))
+                                    ->helperText('Last day the popup shows. Leave blank for no end.'),
 
                                 TextInput::make('button_label')
                                     ->label('Button Label')

@@ -8,7 +8,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class BookingSyncOverview extends StatsOverviewWidget
 {
-    protected static ?int $sort = 10;
+    protected static ?int $sort = 5;
 
     protected string $view = 'filament.widgets.collapsible-stats-overview';
 

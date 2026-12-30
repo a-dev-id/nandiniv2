@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Voucher;
+use App\Models\VoucherCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -71,6 +72,30 @@ class VoucherSortingTest extends TestCase
             [$cheapest->id, $discounted->id, $regular->id],
             Voucher::query()->cheapestFirst()->pluck('id')->all(),
         );
+    }
+
+    public function test_voucher_list_offers_search_sort_and_category_filters(): void
+    {
+        config([
+            'domains.voucher' => 'voucher.nandinibali.test',
+            'features.disable_voucher_feature' => false,
+        ]);
+
+        $spa = VoucherCategory::query()->create(['name' => 'Spa Rituals', 'slug' => 'spa-rituals']);
+        $dining = VoucherCategory::query()->create(['name' => 'Dining Moments', 'slug' => 'dining-moments']);
+        VoucherCategory::query()->create(['name' => 'Empty Category', 'slug' => 'empty-category']);
+        Voucher::factory()->create(['voucher_category_id' => $spa->id, 'selling_price' => 2000000, 'discount_percentage' => 50]);
+        Voucher::factory()->create(['voucher_category_id' => $dining->id]);
+
+        $this->get('http://voucher.nandinibali.test/')
+            ->assertOk()
+            ->assertSee('Search vouchers')
+            ->assertSee('Price: High to Low')
+            ->assertSee('Name: A to Z')
+            ->assertSeeText('Spa Rituals 1')
+            ->assertSeeText('Dining Moments 1')
+            ->assertSee('data-price="1000000"', false)
+            ->assertDontSee('Empty Category');
     }
 
     public function test_most_popular_slider_uses_the_first_seven_featured_vouchers_by_sort_order(): void

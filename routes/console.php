@@ -12,6 +12,7 @@ use App\Services\BlogNewsPublicationService;
 use App\Services\MemberCheckoutNotificationService;
 use App\Services\MembershipLifecycleService;
 use App\Services\MemberStayDateBackfillService;
+use App\Services\MiniPopupPublicationService;
 use App\Services\OfferPublicationService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -97,13 +98,17 @@ Artisan::command('membership:backfill-stay-dates {--dry-run : Count records with
     $this->info("Members skipped: {$summary['skipped']}");
 })->purpose('Fill blank member check-in/check-out dates from synced WebHotelier bookings.');
 
-Artisan::command('offers:sync-publication', function (OfferPublicationService $service) {
+Artisan::command('offers:sync-publication', function (OfferPublicationService $service, MiniPopupPublicationService $miniPopups) {
     $summary = $service->sync();
+    $popupSummary = $miniPopups->sync();
 
     $this->info("Offers activated: {$summary['activated']}");
     $this->info("Future offers deactivated: {$summary['deactivated_scheduled']}");
     $this->info("Expired offers deactivated: {$summary['deactivated_expired']}");
-})->purpose('Activate and deactivate offers based on their valid date range.');
+    $this->info("Mini popups activated: {$popupSummary['activated']}");
+    $this->info("Future mini popups deactivated: {$popupSummary['deactivated_scheduled']}");
+    $this->info("Expired mini popups deactivated: {$popupSummary['deactivated_expired']}");
+})->purpose('Activate and deactivate offers and mini popups based on their valid date range.');
 
 Artisan::command('blog-news:sync-publication', function (BlogNewsPublicationService $service) {
     $summary = $service->sync();

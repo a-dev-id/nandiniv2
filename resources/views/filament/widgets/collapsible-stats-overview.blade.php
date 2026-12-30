@@ -14,7 +14,6 @@
         :description="$this->getSectionDescription()"
         :collapse-id="$this->getSectionCollapseId()"
         collapsible
-        collapsed
     >
         {{ $this->content }}
     </x-filament::section>

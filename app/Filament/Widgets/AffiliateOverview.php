@@ -15,7 +15,7 @@ class AffiliateOverview extends Widget
 {
     protected string $view = 'filament.widgets.affiliate-overview';
 
-    protected static ?int $sort = 5;
+    protected static ?int $sort = 10;
 
     protected int|string|array $columnSpan = 'full';
 

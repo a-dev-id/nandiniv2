@@ -65,27 +65,71 @@
     </section>
 
     <section class="bg-white px-6 py-14 md:py-20" data-gtm-section="gift_vouchers">
-        <div class="mx-auto max-w-6xl" x-data="{ visibleCount: 9 }">
+        <div class="mx-auto max-w-6xl" x-data="voucherFilters(9)">
             <h2 class="text-center text-xl uppercase text-slate-700 sm:text-2xl">All Experiences</h2>
 
             @if ($allVouchers->isEmpty())
                 <p class="mt-8 text-center text-sm text-slate-600">Voucher experiences will be available soon.</p>
             @else
-                <div class="mt-9 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+                @php
+                    $categories = $allVouchers->pluck('category')->filter()->unique('id')->sortBy([['sort_order', 'asc'], ['name', 'asc']]);
+                    $categoryCounts = $allVouchers->countBy('voucher_category_id');
+                    $tabClass = 'whitespace-nowrap border-b-2 py-3 text-[11px] font-medium uppercase tracking-[0.06em] transition sm:text-xs';
+                    $countClass = 'ml-1 text-[10px] font-normal text-slate-400';
+                @endphp
+
+                <div x-cloak class="mt-9">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <input type="search" x-model="query" aria-label="Search vouchers" placeholder="Search vouchers..." class="w-full border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-700 focus:border-[#A88444] focus:outline-none sm:max-w-xs">
+
+                        <label class="flex items-center gap-3 text-xs uppercase tracking-[0.08em] text-slate-500">
+                            <span class="shrink-0">Sort by</span>
+                            <select x-model="sort" class="w-full border border-slate-300 bg-white px-3 py-2.5 text-sm normal-case tracking-normal text-slate-700 focus:border-[#A88444] focus:outline-none sm:w-auto">
+                                <option value="price-asc">Price: Low to High</option>
+                                <option value="price-desc">Price: High to Low</option>
+                                <option value="name-asc">Name: A to Z</option>
+                                <option value="name-desc">Name: Z to A</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    @if ($categories->count() > 1)
+                        {{-- One line at every width: the row scrolls sideways when the screen is too narrow. --}}
+                        <div class="mt-7 overflow-x-auto border-b border-slate-200 [scrollbar-width:thin]">
+                            <div class="mx-auto flex w-max gap-7" role="group" aria-label="Filter by category">
+                                <button type="button" x-on:click="category = ''" :aria-pressed="category === ''" :class="category === '' ? 'border-[#A88444] text-[#A88444]' : 'border-transparent text-slate-500 hover:text-[#A88444]'" class="{{ $tabClass }}">
+                                    All <span class="{{ $countClass }}">{{ $allVouchers->count() }}</span>
+                                </button>
+                                @foreach ($categories as $category)
+                                    <button type="button" x-on:click="category = '{{ $category->id }}'" :aria-pressed="category === '{{ $category->id }}'" :class="category === '{{ $category->id }}' ? 'border-[#A88444] text-[#A88444]' : 'border-transparent text-slate-500 hover:text-[#A88444]'" class="{{ $tabClass }}">
+                                        {{ $category->name }} <span class="{{ $countClass }}">{{ $categoryCounts[$category->id] }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                </div>
+
+                <div x-cloak x-ref="grid" class="mt-9 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($allVouchers as $voucher)
-                        <div x-cloak x-show="{{ $loop->index }} < visibleCount" x-transition.opacity class="flex h-full">
+                        <div class="flex h-full" data-title="{{ $voucher->title }}" data-search="{{ $voucher->title }} {{ strip_tags((string) $voucher->excerpt) }} {{ $voucher->category?->name }}" data-category="{{ $voucher->voucher_category_id }}" data-price="{{ $voucher->discounted_price }}">
                             @include('voucher.partials.card', ['voucher' => $voucher])
                         </div>
                     @endforeach
                 </div>
 
-                @if ($allVouchers->count() > 9)
-                    <div class="mt-14 flex justify-center">
-                        <button type="button" x-show="visibleCount < {{ $allVouchers->count() }}" x-on:click="visibleCount += 9" class="inline-flex items-center justify-center border border-slate-900 px-7 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-slate-700 transition hover:border-[#B8945B] hover:bg-[#B8945B] hover:text-white sm:text-sm">
-                            Show More
-                        </button>
-                    </div>
-                @endif
+                <div x-cloak x-show="matchCount === 0" class="mt-9 text-center" role="status">
+                    <p class="text-sm text-slate-600">No vouchers match your search.</p>
+                    <button type="button" x-on:click="clearFilters()" class="mt-5 inline-flex items-center justify-center border border-slate-900 px-7 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-slate-700 transition hover:border-[#B8945B] hover:bg-[#B8945B] hover:text-white">
+                        Clear Filters
+                    </button>
+                </div>
+
+                <div x-cloak x-show="visibleCount < matchCount" class="mt-14 flex justify-center">
+                    <button type="button" x-on:click="showMore()" class="inline-flex items-center justify-center border border-slate-900 px-7 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-slate-700 transition hover:border-[#B8945B] hover:bg-[#B8945B] hover:text-white sm:text-sm">
+                        Show More
+                    </button>
+                </div>
             @endif
         </div>
     </section>

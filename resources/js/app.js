@@ -1,5 +1,6 @@
 //
 import Alpine from "alpinejs";
+import { filterVouchers } from "./voucher-filters";
 
 window.Alpine = Alpine;
 
@@ -847,6 +848,56 @@ Alpine.data("redemptionModal", () => ({
         this.rewardPoints = "";
         document.documentElement.classList.remove("overflow-hidden");
         document.body.classList.remove("overflow-hidden");
+    },
+}));
+
+Alpine.data("voucherFilters", (pageSize = 9) => ({
+    query: "",
+    category: "",
+    sort: "price-asc",
+    visibleCount: pageSize,
+    matchCount: 0,
+    items: [],
+
+    init() {
+        this.items = [...(this.$refs.grid?.children ?? [])].map((element, position) => ({
+            element,
+            position,
+            title: element.dataset.title,
+            search: element.dataset.search,
+            category: element.dataset.category,
+            price: Number(element.dataset.price),
+        }));
+
+        ["query", "category", "sort"].forEach((key) =>
+            this.$watch(key, () => {
+                this.visibleCount = pageSize;
+                this.apply();
+            }),
+        );
+        this.$watch("visibleCount", () => this.apply());
+        this.apply();
+    },
+
+    apply() {
+        const matches = filterVouchers(this.items, this);
+        this.matchCount = matches.length;
+        this.items.forEach(({ element }) => (element.style.display = "none"));
+
+        // Cards are moved, not just restyled, so keyboard order follows the screen.
+        matches.forEach(({ element }, index) => {
+            element.style.display = index < this.visibleCount ? "" : "none";
+            this.$refs.grid.append(element);
+        });
+    },
+
+    showMore() {
+        this.visibleCount += pageSize;
+    },
+
+    clearFilters() {
+        this.query = "";
+        this.category = "";
     },
 }));
 

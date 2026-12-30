@@ -20,17 +20,38 @@ class MiniPopup extends Model
         'button_url',
         'button_route',
         'is_active',
+        'valid_start_date',
+        'valid_end_date',
         'sort_order',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'valid_start_date' => 'date',
+        'valid_end_date' => 'date',
         'sort_order' => 'integer',
     ];
 
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /** Active and within its dates. Both dates are inclusive and optional. */
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query
+            ->active()
+            ->where(function (Builder $query): void {
+                $query
+                    ->whereNull('valid_start_date')
+                    ->orWhereDate('valid_start_date', '<=', today());
+            })
+            ->where(function (Builder $query): void {
+                $query
+                    ->whereNull('valid_end_date')
+                    ->orWhereDate('valid_end_date', '>=', today());
+            });
     }
 
     public function scopeOrdered(Builder $query): Builder

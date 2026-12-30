@@ -13,7 +13,13 @@
             @endif
         </div>
 
-        <div class="grid gap-10 lg:grid-cols-3 lg:gap-8 xl:gap-10">
+        {{-- One or two days stay centred instead of leaving empty columns on the right. --}}
+        <div @class([
+            'grid gap-10 lg:gap-8 xl:gap-10',
+            'mx-auto max-w-xl' => count($days) === 1,
+            'mx-auto max-w-5xl lg:grid-cols-2' => count($days) === 2,
+            'lg:grid-cols-3' => count($days) > 2,
+        ])>
             @foreach ($days as $day)
                 <article>
                     @if ($day['date'] ?? null)

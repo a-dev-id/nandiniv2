@@ -1,5 +1,6 @@
 @php
 use App\Models\MiniPopup;
+use App\Models\MiniPopupSetting;
 use App\Services\Voucher\Cart\VoucherCartService;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -8,7 +9,7 @@ use Illuminate\Support\Str;
 
 $miniPopups = Schema::hasTable('mini_popups')
 ? MiniPopup::query()
-->active()
+->published()
 ->ordered()
 ->get()
 ->map(function (MiniPopup $popup): array {
@@ -39,6 +40,8 @@ $popup->resolved_button_url,
 ->all()
 : [];
 
+$slideshow = MiniPopupSetting::current();
+
 $whatsappUrl = 'https://wa.me/6281236871170';
 $showVoucherCartShortcut = ! config('features.disable_voucher_feature')
     && request()->routeIs('voucher.*')
@@ -51,6 +54,9 @@ $voucherCartCount = $showVoucherCartShortcut ? app(VoucherCartService::class)->c
         active: 0,
         minimized: false,
         whatsappTipVisible: true,
+        slideMilliseconds: {{ (int) round($slideshow->slide_seconds * 1000) }},
+        pauseOnHover: {{ Js::from($slideshow->pause_on_hover) }},
+        slideTimer: null,
         storageKey: 'nandini-mini-popup-closed-date',
         todayKey() {
             return new Date().toISOString().slice(0, 10);
@@ -62,6 +68,19 @@ $voucherCartCount = $showVoucherCartShortcut ? app(VoucherCartService::class)->c
         openPopup() {
             this.minimized = false;
             window.localStorage.removeItem(this.storageKey);
+            this.startSlideshow();
+        },
+        startSlideshow() {
+            this.stopSlideshow();
+
+            this.slideTimer = window.setInterval(() => {
+                if (! this.minimized) {
+                    this.next();
+                }
+            }, this.slideMilliseconds);
+        },
+        stopSlideshow() {
+            window.clearInterval(this.slideTimer);
         },
         next() {
             if (this.items.length <= 1) return;
@@ -76,11 +95,7 @@ $voucherCartCount = $showVoucherCartShortcut ? app(VoucherCartService::class)->c
                 this.minimized = true;
             }
 
-            window.setInterval(() => {
-                if (! this.minimized) {
-                    this.next();
-                }
-            }, 6500);
+            this.startSlideshow();
 
             const cycleWhatsappTip = () => {
                 this.whatsappTipVisible = true;
@@ -97,7 +112,7 @@ $voucherCartCount = $showVoucherCartShortcut ? app(VoucherCartService::class)->c
     }" x-cloak>
     <template x-if="items.length > 0">
         <div>
-            <div x-show="! minimized" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 translate-y-4" class="fixed bottom-24 left-3 z-[65] w-[calc(100vw-1.5rem)] max-w-[560px] bg-white text-slate-700 shadow-2xl ring-1 ring-black/10 sm:bottom-5 sm:left-5 sm:w-[calc(100vw-2rem)]">
+            <div x-show="! minimized" @pointerenter="if (pauseOnHover && $event.pointerType === 'mouse') stopSlideshow()" @pointerleave="if (pauseOnHover && $event.pointerType === 'mouse') startSlideshow()" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 translate-y-4" class="fixed bottom-24 left-3 z-[65] w-[calc(100vw-1.5rem)] max-w-[560px] bg-white text-slate-700 shadow-2xl ring-1 ring-black/10 sm:bottom-5 sm:left-5 sm:w-[calc(100vw-2rem)]">
                 <button type="button" class="absolute right-4 top-4 z-10 flex h-7 w-7 items-center justify-center text-slate-500 transition text-slate-700 tracking-[0.08em] font-medium" aria-label="Minimize offer popup" @click="closePopup()">
                     <span class="block h-0.5 w-5 rotate-45 bg-current"></span>
                     <span class="absolute block h-0.5 w-5 -rotate-45 bg-current"></span>
@@ -124,6 +139,8 @@ $voucherCartCount = $showVoucherCartShortcut ? app(VoucherCartService::class)->c
                                 <button type="button" class="mini-popup-arrow flex h-7 w-7 items-center justify-center border border-[#A88444] text-[#A88444] transition tracking-[0.08em] font-medium" aria-label="Previous popup offer" @click="prev()">
                                     <span class="leading-none" aria-hidden="true">&lsaquo;</span>
                                 </button>
+
+                                <span class="whitespace-nowrap text-center text-[10px] font-medium tabular-nums text-slate-500 sm:min-w-[2.75rem] sm:text-xs" x-text="`${active + 1} / ${items.length}`"></span>
 
                                 <button type="button" class="mini-popup-arrow flex h-7 w-7 items-center justify-center border border-[#A88444] text-[#A88444] transition tracking-[0.08em] font-medium" aria-label="Next popup offer" @click="next()">
                                     <span class="leading-none" aria-hidden="true">&rsaquo;</span>

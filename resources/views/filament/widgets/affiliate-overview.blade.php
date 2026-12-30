@@ -29,7 +29,6 @@
         description="Important activity and items requiring attention from the last 30 days."
         collapse-id="affiliate-overview"
         collapsible
-        collapsed
     >
         <div class="affiliate-overview">
             <div class="overview-metrics">

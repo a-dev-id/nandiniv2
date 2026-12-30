@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Cron;
 
 use App\Http\Controllers\Controller;
+use App\Services\MiniPopupPublicationService;
 use App\Services\OfferPublicationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 
 class OfferPublicationController extends Controller
 {
-    public function __invoke(string $token, OfferPublicationService $service): JsonResponse
+    public function __invoke(string $token, OfferPublicationService $service, MiniPopupPublicationService $miniPopups): JsonResponse
     {
         $expectedToken = (string) config('services.offers.publication_cron_token');
 
@@ -36,6 +37,7 @@ class OfferPublicationController extends Controller
                 'success' => true,
                 'message' => 'Offer publication cron completed.',
                 ...$summary,
+                'mini_popups' => $miniPopups->sync(),
             ]);
         } finally {
             optional($lock)->release();

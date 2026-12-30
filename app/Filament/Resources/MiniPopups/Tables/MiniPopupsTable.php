@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MiniPopups\Tables;
 
+use App\Models\MiniPopup;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -35,6 +36,34 @@ class MiniPopupsTable
                     ->sortable()
                     ->weight('semibold')
                     ->description(fn ($record): ?string => $record->subtitle),
+
+                TextColumn::make('publish_status')
+                    ->label('Status')
+                    ->badge()
+                    ->getStateUsing(fn (MiniPopup $record): string => match (true) {
+                        (bool) $record->valid_start_date?->isAfter(today()) => 'Scheduled',
+                        (bool) $record->valid_end_date?->isBefore(today()) => 'Expired',
+                        ! $record->is_active => 'Inactive',
+                        default => 'Live',
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'Live' => 'success',
+                        'Scheduled' => 'info',
+                        'Expired' => 'danger',
+                        default => 'gray',
+                    }),
+
+                TextColumn::make('valid_start_date')
+                    ->label('Start')
+                    ->date('d M Y')
+                    ->sortable()
+                    ->placeholder('-'),
+
+                TextColumn::make('valid_end_date')
+                    ->label('End')
+                    ->date('d M Y')
+                    ->sortable()
+                    ->placeholder('-'),
 
                 TextColumn::make('button_label')
                     ->label('Button')
