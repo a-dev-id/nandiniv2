@@ -14,7 +14,11 @@ class CartController extends Controller
 {
     public function index(VoucherCartService $cart): View
     {
-        return view('voucher.cart', ['cart' => $cart->refresh()]);
+        $data = $cart->refresh();
+        $notice = $cart->removalNotice();
+        $cart->acknowledgeRemovals();
+
+        return view('voucher.cart', ['cart' => $data, 'removalNotice' => $notice]);
     }
 
     public function add(AddVoucherToCartRequest $request, Voucher $voucher, VoucherCartService $cart): RedirectResponse

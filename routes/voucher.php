@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Cron\GiftVoucherExpirationController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Voucher\CartController;
@@ -9,6 +10,14 @@ use App\Http\Controllers\Voucher\PaymentController;
 use App\Http\Controllers\Voucher\VoucherController;
 use App\Http\Controllers\Voucher\VoucherVerificationController;
 use Illuminate\Support\Facades\Route;
+
+// Outside the "web" group (no session, cookies or CSRF) and "voucher.enabled", so expiry is
+// still recorded while sales are switched off.
+Route::domain(config('domains.voucher'))
+    ->get('/cron/gift-vouchers/expire', GiftVoucherExpirationController::class)
+    ->withoutMiddleware('web')
+    ->middleware('throttle:10,1')
+    ->name('cron.gift-vouchers.expire');
 
 Route::domain(config('domains.voucher'))
     ->name('voucher.')

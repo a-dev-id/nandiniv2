@@ -5,10 +5,12 @@ namespace App\Filament\Resources\IssuedVouchers;
 use App\Filament\Resources\IssuedVouchers\Pages\ListIssuedVouchers;
 use App\Filament\Resources\IssuedVouchers\Pages\ViewIssuedVoucher;
 use App\Models\IssuedVoucher;
+use App\Services\Voucher\FixedPeriodValidity;
 use App\Services\Voucher\VoucherRedemptionService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Placeholder;
@@ -19,6 +21,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use InvalidArgumentException;
 use UnitEnum;
 
 class IssuedVoucherResource extends Resource
@@ -38,6 +41,11 @@ class IssuedVoucherResource extends Resource
             Placeholder::make('title')->content(fn($record) => $record?->title),
             Placeholder::make('recipient')->content(fn($record) => $record ? $record->recipient_name . ' <' . $record->recipient_email . '>' : null),
             Placeholder::make('status')->content(fn($record) => $record?->status),
+            Placeholder::make('validity')
+                ->label('Promotional Validity')
+                ->content(fn(IssuedVoucher $record): string => static::validitySummary($record))
+                ->visible(fn(?IssuedVoucher $record): bool => $record && FixedPeriodValidity::fromIssued($record) !== null)
+                ->columnSpanFull(),
         ])->columns(2);
     }
 
@@ -91,14 +99,25 @@ class IssuedVoucherResource extends Resource
                     ->required()
                     ->visible(fn(IssuedVoucher $record): bool => static::allowsPartialRedemption($record))
                     ->helperText('Enter the value being used during this visit.'),
+                Placeholder::make('validity')
+                    ->label('Promotional Validity')
+                    ->content(fn(IssuedVoucher $record): string => static::validitySummary($record))
+                    ->visible(fn(IssuedVoucher $record): bool => FixedPeriodValidity::fromIssued($record) !== null),
+                static::stayDatePicker('check_in_date', 'Check-in Date'),
+                static::stayDatePicker('check_out_date', 'Check-out Date'),
                 Textarea::make('notes')
                     ->rows(3)
                     ->maxLength(1000),
             ])
             ->requiresConfirmation()
             ->modalSubmitActionLabel('Redeem Voucher')
-            ->action(function (IssuedVoucher $record, array $data): void {
-                app(VoucherRedemptionService::class)->redeem($record, $data, auth()->user());
+            ->action(function (Action $action, IssuedVoucher $record, array $data): void {
+                try {
+                    app(VoucherRedemptionService::class)->redeem($record, $data, auth()->user());
+                } catch (InvalidArgumentException $exception) {
+                    Notification::make()->title($exception->getMessage())->danger()->send();
+                    $action->halt();
+                }
 
                 Notification::make()
                     ->title('Voucher redeemed')
@@ -108,8 +127,34 @@ class IssuedVoucherResource extends Resource
             });
     }
 
+    private static function stayDatePicker(string $name, string $label): DatePicker
+    {
+        return DatePicker::make($name)
+            ->label($label)
+            ->required()
+            ->visible(fn(IssuedVoucher $record): bool => FixedPeriodValidity::fromIssued($record) !== null)
+            ->minDate(fn(IssuedVoucher $record): ?string => FixedPeriodValidity::fromIssued($record)?->stayStart)
+            ->maxDate(fn(IssuedVoucher $record): ?string => FixedPeriodValidity::fromIssued($record)?->stayEnd);
+    }
+
+    public static function validitySummary(IssuedVoucher $voucher): string
+    {
+        return collect(FixedPeriodValidity::fromIssued($voucher)?->rows() ?? [])
+            ->map(fn(string $value, string $label): string => $label.': '.$value)
+            ->implode(' | ');
+    }
+
     public static function isRedeemable(IssuedVoucher $voucher): bool
     {
+        if ($period = FixedPeriodValidity::fromIssued($voucher)) {
+            $today = FixedPeriodValidity::today();
+
+            return in_array($voucher->status, ['active', 'partially_redeemed'], true)
+                && $today >= $period->stayStart
+                && $today <= $period->stayEnd
+                && (int) $voucher->remaining_value > 0;
+        }
+
         return in_array($voucher->status, ['active', 'partially_redeemed'], true)
             && (! $voucher->valid_from || $voucher->valid_from->isToday() || $voucher->valid_from->isPast())
             && (! $voucher->expires_at || $voucher->expires_at->isToday() || $voucher->expires_at->isFuture())

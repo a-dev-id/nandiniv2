@@ -861,7 +861,13 @@ $hasMoreHistories = $activityHistories->count() > $historyDisplayLimit;
                                         {{ str_replace('_', ' ', $issuedVoucher->status) }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-4">{{ $issuedVoucher->expires_at?->format('d M Y') ?? '-' }}</td>
+                                <td class="px-4 py-4">
+                                    @if ($stay = \App\Services\Voucher\FixedPeriodValidity::fromIssued($issuedVoucher))
+                                    Stay {{ $stay->stayPeriodLabel() }}<br>Minimum {{ $stay->nightsLabel() }}
+                                    @else
+                                    {{ $issuedVoucher->expires_at?->format('d M Y') ?? '-' }}
+                                    @endif
+                                </td>
                             </tr>
                             @endforeach
                         </tbody>

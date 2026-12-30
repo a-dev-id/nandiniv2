@@ -19,6 +19,8 @@ class VoucherCartService
 
     private const SESSION_KEY = 'voucher.cart.lines';
 
+    private const REMOVED_KEY = 'voucher.cart.removed';
+
     public function add(Voucher $voucher, array $data): string
     {
         $this->assertPurchasable($voucher);
@@ -106,15 +108,45 @@ class VoucherCartService
         session()->forget(self::SESSION_KEY);
     }
 
+    /**
+     * Titles dropped from the cart because they can no longer be bought, not yet shown to
+     * the customer.
+     *
+     * @return array<int, string>
+     */
+    public function pendingRemovals(): array
+    {
+        return session()->get(self::REMOVED_KEY, []);
+    }
+
+    public function removalNotice(): ?string
+    {
+        $titles = $this->pendingRemovals();
+
+        return $titles === []
+            ? null
+            : 'No longer available and removed from your cart: '.implode(', ', $titles).'. Please review your cart before paying.';
+    }
+
+    public function acknowledgeRemovals(): void
+    {
+        session()->forget(self::REMOVED_KEY);
+    }
+
     public function refresh(): array
     {
         $lines = [];
         $globalDiscountActive = (int) collect($this->rawLines())->sum('quantity') >= 2;
 
         foreach ($this->rawLines() as $key => $line) {
-            $voucher = Voucher::query()->with('category')->find($line['voucher_id']);
+            $voucher = Voucher::query()->withTrashed()->with('category')->find($line['voucher_id']);
 
-            if (! $voucher || ! $voucher->purchasable) {
+            if (! $voucher || ! $voucher->isAvailableForPurchase()) {
+                session()->put(self::REMOVED_KEY, array_values(array_unique([
+                    ...$this->pendingRemovals(),
+                    $voucher?->title ?? 'A voucher',
+                ])));
+
                 continue;
             }
 
@@ -229,7 +261,7 @@ class VoucherCartService
 
     private function assertPurchasable(Voucher $voucher): void
     {
-        if (! $voucher->purchasable) {
+        if (! $voucher->isAvailableForPurchase()) {
             throw new InvalidArgumentException('This voucher is not available for purchase.');
         }
     }

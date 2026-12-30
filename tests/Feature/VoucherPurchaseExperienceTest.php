@@ -27,7 +27,7 @@ class VoucherPurchaseExperienceTest extends TestCase
 
         $this->get('http://voucher.nandinibali.test/voucher/'.$voucher->slug)
             ->assertOk()
-            ->assertSee('Purchase more vouchers to unlock an extra 10% off your cart.')
+            ->assertSee('Purchase more vouchers to unlock an extra 10% off')
             ->assertSee('Gift Voucher')
             ->assertSee('A someone special')
             ->assertDontSee('data-preview-price', false);

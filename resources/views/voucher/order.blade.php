@@ -43,13 +43,18 @@
                         <p class="mt-2 text-sm text-slate-600">Voucher holder: {{ $item->recipient_name }} &lt;{{ $item->recipient_email }}&gt;</p>
                         <p class="mt-2 text-sm text-slate-600">Quantity: {{ $item->quantity }}</p>
                         <p class="mt-2 text-sm text-slate-700">{{ $money->format($item->line_total, $item->currency) }}</p>
+                        @include('voucher.partials.validity', ['validity' => \App\Services\Voucher\FixedPeriodValidity::fromArray($item->voucher_snapshot)])
                         @if ($item->issuedVouchers->isNotEmpty())
                             <div class="mt-4 grid gap-3 sm:grid-cols-2">
                                 @foreach ($item->issuedVouchers as $issued)
                                     <div class="bg-[#F7F7F7] p-4 text-sm text-slate-600">
                                         <p class="font-semibold text-slate-700">{{ $issued->voucher_code }}</p>
                                         <p>Status: {{ str_replace('_', ' ', $issued->status) }}</p>
-                                        <p>Expires: {{ $issued->expires_at?->format('d M Y') ?: 'Manual' }}</p>
+                                        @if ($stay = \App\Services\Voucher\FixedPeriodValidity::fromIssued($issued))
+                                            <p>Stay: {{ $stay->stayPeriodLabel() }}</p>
+                                        @else
+                                            <p>Expires: {{ $issued->expires_at?->format('d M Y') ?: 'Manual' }}</p>
+                                        @endif
                                     </div>
                                 @endforeach
                             </div>

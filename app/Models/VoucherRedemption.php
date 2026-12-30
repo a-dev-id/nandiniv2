@@ -16,6 +16,8 @@ class VoucherRedemption extends Model
         'redemption_location',
         'department',
         'reference_number',
+        'check_in_date',
+        'check_out_date',
         'amount',
         'balance_before',
         'balance_after',
@@ -28,6 +30,8 @@ class VoucherRedemption extends Model
         'balance_before' => 'integer',
         'balance_after' => 'integer',
         'redeemed_at' => 'datetime',
+        'check_in_date' => 'date',
+        'check_out_date' => 'date',
     ];
 
     public function issuedVoucher(): BelongsTo

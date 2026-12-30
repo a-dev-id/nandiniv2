@@ -22,11 +22,27 @@ class VoucherRedemptionService
                 throw new InvalidArgumentException('Voucher is not redeemable.');
             }
 
-            if ($voucher->valid_from && $voucher->valid_from->isFuture()) {
-                throw new InvalidArgumentException('Voucher is not valid yet.');
-            }
+            $period = FixedPeriodValidity::fromIssued($voucher);
 
-            if ($voucher->expires_at && $voucher->expires_at->isPast()) {
+            if ($period) {
+                // Whole Bali calendar days, and the last day of the stay period still counts.
+                $today = FixedPeriodValidity::today();
+
+                if ($today < $period->stayStart) {
+                    throw new InvalidArgumentException('Voucher is not valid yet.');
+                }
+
+                if ($today > $period->stayEnd) {
+                    throw new InvalidArgumentException('Voucher has expired.');
+                }
+
+                if ($error = $period->stayError($data['check_in_date'] ?? null, $data['check_out_date'] ?? null)) {
+                    throw new InvalidArgumentException($error);
+                }
+            } elseif ($voucher->valid_from && $voucher->valid_from->isFuture()) {
+                throw new InvalidArgumentException('Voucher is not valid yet.');
+            } elseif ($voucher->expires_at && $voucher->expires_at->toDateString() < now()->toDateString()) {
+                // The expiry date itself still counts, as in scopeValid() and the admin button.
                 throw new InvalidArgumentException('Voucher has expired.');
             }
 
@@ -44,6 +60,8 @@ class VoucherRedemptionService
                 'redemption_location' => $data['redemption_location'] ?? null,
                 'department' => $data['department'] ?? null,
                 'reference_number' => $data['reference_number'] ?? null,
+                'check_in_date' => $data['check_in_date'] ?? null,
+                'check_out_date' => $data['check_out_date'] ?? null,
                 'amount' => $amount,
                 'balance_before' => $balanceBefore,
                 'balance_after' => $balanceAfter,

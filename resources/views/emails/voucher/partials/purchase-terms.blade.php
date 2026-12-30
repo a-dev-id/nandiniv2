@@ -1,4 +1,4 @@
-@php($termsSections = app(\App\Services\Voucher\VoucherTermsFormatter::class)->sections($voucher->terms_snapshot))
+@php($termsSections = app(\App\Services\Voucher\VoucherTermsFormatter::class)->sections($voucher->terms_snapshot, \App\Services\Voucher\FixedPeriodValidity::fromIssued($voucher)))
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:28px 0 26px;background:#f7f7f7;">
 @foreach ($termsSections as $section)
 @php($sectionPadding = $loop->count === 1 ? '24px 22px' : ($loop->first ? '24px 22px 10px' : '16px 22px 24px'))

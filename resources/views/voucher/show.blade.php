@@ -10,7 +10,8 @@ $giftDeliveryMethod = old('delivery_method', 'email');
 $priceSuffix = $money->priceTypeSuffix($voucher->price_type);
 $unitLabel = $money->unitLabel($voucher->unit_type);
 $priceOptions = $voucher->availablePriceOptions();
-$termsSections = app(\App\Services\Voucher\VoucherTermsFormatter::class)->sections($voucher->terms_conditions);
+$validity = $voucher->fixedPeriod();
+$termsSections = app(\App\Services\Voucher\VoucherTermsFormatter::class)->sections($voucher->terms_conditions, $validity);
 $defaultPriceOption = collect($priceOptions)->firstWhere('label', 'Jungle View Villa');
 $selectedPriceOptionKey = old('price_option', $defaultPriceOption['key'] ?? null);
 $selectedPriceOption = collect($priceOptions)->firstWhere('key', $selectedPriceOptionKey);
@@ -127,6 +128,8 @@ fn ($item) => is_array($item)
                 @if ($unitLabel)
                 <p class="mt-1 text-sm leading-6 text-slate-600">{{ $unitLabel }}</p>
                 @endif
+
+                @include('voucher.partials.validity', ['validity' => $validity, 'class' => 'mt-5 border-y border-slate-200 py-3 sm:text-sm'])
 
                 <form method="POST" action="{{ route('voucher.cart.add', $voucher) }}" class="mt-8 space-y-5">
                     @csrf

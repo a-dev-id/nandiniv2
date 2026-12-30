@@ -12,6 +12,14 @@ class VoucherValidityService
         $snapshot = $item->voucher_snapshot ?? [];
         $issuedAt = CarbonImmutable::now();
 
+        // Fixed Period: the stay period, never "purchase date plus one year".
+        if ($period = FixedPeriodValidity::fromArray($snapshot)) {
+            return [
+                'valid_from' => $period->stayStart,
+                'expires_at' => $period->stayEnd,
+            ];
+        }
+
         if (($snapshot['validity_type'] ?? null) === 'fixed_date') {
             return [
                 'valid_from' => ! empty($snapshot['fixed_valid_from']) ? CarbonImmutable::parse($snapshot['fixed_valid_from'])->toDateString() : null,

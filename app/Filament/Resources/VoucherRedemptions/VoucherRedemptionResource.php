@@ -31,6 +31,8 @@ class VoucherRedemptionResource extends Resource
             Placeholder::make('voucher')->content(fn($record) => $record?->issuedVoucher?->voucher_code),
             Placeholder::make('amount')->content(fn($record) => $record?->amount),
             Placeholder::make('department')->content(fn($record) => $record?->department ?: '-'),
+            Placeholder::make('check_in_date')->label('Check-in')->content(fn($record) => $record?->check_in_date?->format('d M Y') ?? '-'),
+            Placeholder::make('check_out_date')->label('Check-out')->content(fn($record) => $record?->check_out_date?->format('d M Y') ?? '-'),
             Placeholder::make('notes')->content(fn($record) => $record?->notes ?: '-'),
         ])->columns(2);
     }
@@ -41,6 +43,8 @@ class VoucherRedemptionResource extends Resource
             TextColumn::make('issuedVoucher.voucher_code')->label('Voucher')->searchable(),
             TextColumn::make('department')->searchable(),
             TextColumn::make('reference_number')->searchable(),
+            TextColumn::make('check_in_date')->label('Check-in')->date('d M Y')->placeholder('-')->toggleable(),
+            TextColumn::make('check_out_date')->label('Check-out')->date('d M Y')->placeholder('-')->toggleable(),
             TextColumn::make('amount')->money('IDR', divideBy: 1),
             TextColumn::make('redeemed_at')->dateTime('d M Y H:i')->sortable(),
         ])->recordActions([ViewAction::make()]);

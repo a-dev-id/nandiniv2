@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Services\Voucher\FixedPeriodValidity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 class Voucher extends Model
@@ -16,7 +18,22 @@ class Voucher extends Model
 
     public const TYPES = ['monetary', 'accommodation', 'dining', 'spa', 'experience', 'custom'];
 
-    public const VALIDITY_TYPES = ['days_after_issue', 'fixed_date', 'manual'];
+    public const VALIDITY_STANDARD = 'days_after_issue';
+
+    public const VALIDITY_FIXED_PERIOD = 'fixed_period';
+
+    public const VALIDITY_TYPES = [self::VALIDITY_STANDARD, 'fixed_date', 'manual', self::VALIDITY_FIXED_PERIOD];
+
+    public const DEACTIVATED_MANUALLY = 'manual';
+
+    public const DEACTIVATED_EXPIRED = 'expired';
+
+    public const AVAILABILITY_LABELS = [
+        'active' => 'Active',
+        'upcoming' => 'Upcoming',
+        'expired' => 'Expired',
+        'inactive' => 'Manually Inactive',
+    ];
 
     protected $fillable = [
         'voucher_category_id',
@@ -44,6 +61,11 @@ class Voucher extends Model
         'validity_days',
         'fixed_valid_from',
         'fixed_valid_until',
+        'booking_start_date',
+        'booking_expiry_date',
+        'stay_start_date',
+        'stay_end_date',
+        'minimum_stay_nights',
         'minimum_quantity',
         'maximum_quantity',
         'purchase_limit_per_order',
@@ -64,6 +86,13 @@ class Voucher extends Model
         'validity_days' => 'integer',
         'fixed_valid_from' => 'date',
         'fixed_valid_until' => 'date',
+        'booking_start_date' => 'date',
+        'booking_expiry_date' => 'date',
+        'stay_start_date' => 'date',
+        'stay_end_date' => 'date',
+        'minimum_stay_nights' => 'integer',
+        'sales_close_date' => 'date',
+        'auto_expired_at' => 'datetime',
         'minimum_quantity' => 'integer',
         'maximum_quantity' => 'integer',
         'purchase_limit_per_order' => 'integer',
@@ -72,6 +101,122 @@ class Voucher extends Model
         'is_active' => 'boolean',
         'sort_order' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Voucher $voucher): void {
+            $period = $voucher->fixedPeriod();
+            $voucher->sales_close_date = $period?->salesCloseDate();
+
+            if ($voucher->exists && ! $voucher->isDirty('is_active')) {
+                return;
+            }
+
+            if ($voucher->is_active && $period?->isSalesClosed()) {
+                throw ValidationException::withMessages([
+                    'data.is_active' => 'This promotional period has expired. Correct the booking and stay dates before activating the voucher.',
+                ]);
+            }
+
+            // The expiration cron writes with a query update, so anything arriving here is a person.
+            if ($voucher->is_active !== null) {
+                $voucher->auto_expired_at = null;
+                $voucher->deactivation_reason = $voucher->is_active ? null : self::DEACTIVATED_MANUALLY;
+            }
+        });
+    }
+
+    public function isFixedPeriod(): bool
+    {
+        return $this->validity_type === self::VALIDITY_FIXED_PERIOD;
+    }
+
+    /** The current Fixed Period settings, or null for Standard Validity. */
+    public function fixedPeriod(): ?FixedPeriodValidity
+    {
+        return FixedPeriodValidity::fromArray($this->only([
+            'validity_type',
+            'booking_start_date',
+            'booking_expiry_date',
+            'stay_start_date',
+            'stay_end_date',
+            'minimum_stay_nights',
+        ]));
+    }
+
+    /**
+     * The single answer to "may this product be bought right now?". It does not depend on
+     * the expiration cron having run.
+     */
+    public function isAvailableForPurchase(): bool
+    {
+        if (! $this->is_active || $this->trashed() || $this->discounted_price <= 0) {
+            return false;
+        }
+
+        // An incomplete Fixed Period is never sold.
+        return ! $this->isFixedPeriod() || (bool) $this->fixedPeriod()?->isOnSale();
+    }
+
+    /** One of the AVAILABILITY_LABELS keys, for the admin panel. */
+    public function availabilityStatus(): string
+    {
+        $period = $this->fixedPeriod();
+
+        if (! $this->is_active && $this->deactivation_reason !== self::DEACTIVATED_EXPIRED) {
+            return 'inactive';
+        }
+
+        if ($period?->isSalesClosed()) {
+            return 'expired';
+        }
+
+        if (! $this->is_active || ($this->isFixedPeriod() && ! $period)) {
+            return 'inactive';
+        }
+
+        return $period?->isUpcoming() ? 'upcoming' : 'active';
+    }
+
+    /** SQL counterpart of isAvailableForPurchase(), apart from the price check. */
+    public function scopeAvailableForPurchase(Builder $query): Builder
+    {
+        $today = FixedPeriodValidity::today();
+
+        return $query->where('is_active', true)->where(function (Builder $query) use ($today): void {
+            $query->where('validity_type', '!=', self::VALIDITY_FIXED_PERIOD)
+                ->orWhere(function (Builder $query) use ($today): void {
+                    $query->whereDate('booking_start_date', '<=', $today)
+                        ->whereDate('booking_expiry_date', '>', $today)
+                        ->whereDate('sales_close_date', '>', $today);
+                });
+        });
+    }
+
+    public function scopeWithAvailabilityStatus(Builder $query, string $status): Builder
+    {
+        $today = FixedPeriodValidity::today();
+        $closed = fn (Builder $query) => $query
+            ->where('validity_type', self::VALIDITY_FIXED_PERIOD)
+            ->whereNotNull('sales_close_date')
+            ->whereDate('sales_close_date', '<=', $today);
+
+        return match ($status) {
+            'active' => $query->availableForPurchase(),
+            'upcoming' => $query->where('is_active', true)
+                ->where('validity_type', self::VALIDITY_FIXED_PERIOD)
+                ->whereDate('booking_start_date', '>', $today)
+                ->whereDate('sales_close_date', '>', $today),
+            'expired' => $query->where($closed)->where(fn (Builder $query) => $query
+                ->where('is_active', true)
+                ->orWhere('deactivation_reason', self::DEACTIVATED_EXPIRED)),
+            'inactive' => $query->where('is_active', false)->where(fn (Builder $query) => $query
+                ->whereNull('deactivation_reason')
+                ->orWhere('deactivation_reason', '!=', self::DEACTIVATED_EXPIRED)
+                ->orWhereNot($closed)),
+            default => $query,
+        };
+    }
 
     public function category(): BelongsTo
     {
@@ -113,7 +258,7 @@ class Voucher extends Model
 
     public function getPurchasableAttribute(): bool
     {
-        return (bool) $this->is_active && $this->discounted_price > 0;
+        return $this->isAvailableForPurchase();
     }
 
     public function getHasDiscountAttribute(): bool

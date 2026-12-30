@@ -3,6 +3,7 @@
 namespace App\Services\Voucher;
 
 use App\Contracts\Payments\PaymentGateway;
+use App\Models\Voucher;
 use App\Models\VoucherOrder;
 use App\Services\Voucher\Cart\VoucherCartService;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,11 @@ class VoucherCheckoutService
     public function createOrderAndPayment(array $data, $member = null): VoucherOrder
     {
         $cart = $this->cart->refresh();
+
+        // Never charge a different basket from the one the customer submitted.
+        if ($notice = $this->cart->removalNotice()) {
+            throw new RuntimeException($notice);
+        }
 
         if ($cart['lines']->isEmpty()) {
             throw new RuntimeException('Your voucher cart is empty.');
@@ -56,7 +62,13 @@ class VoucherCheckoutService
             ]);
 
             foreach ($cart['lines'] as $line) {
-                $voucher = $line['voucher'];
+                // Locked re-read: the product may have expired or been disabled since the cart was built.
+                $voucher = Voucher::query()->lockForUpdate()->find($line['voucher']->id);
+
+                if (! $voucher?->isAvailableForPurchase()) {
+                    throw new RuntimeException($line['voucher']->title.' is no longer available for purchase.');
+                }
+
                 $order->items()->create([
                     'voucher_id' => $voucher->id,
                     'voucher_title' => $voucher->title,
@@ -93,6 +105,7 @@ class VoucherCheckoutService
                         'validity_days' => $voucher->validity_days,
                         'fixed_valid_from' => $voucher->fixed_valid_from?->toDateString(),
                         'fixed_valid_until' => $voucher->fixed_valid_until?->toDateString(),
+                        ...($voucher->fixedPeriod()?->toArray() ?? []),
                         'allow_partial_redemption' => $voucher->allow_partial_redemption,
                         'gift_from' => $line['gift_from'] ?? null,
                         'purchase_for' => $line['purchase_for'] ?? 'gift',
@@ -109,7 +122,7 @@ class VoucherCheckoutService
             }
 
             return $order;
-        });
+        }, 3);
 
         $session = $this->gateway->createCheckoutSession($order);
 

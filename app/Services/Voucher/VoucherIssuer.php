@@ -4,8 +4,10 @@ namespace App\Services\Voucher;
 
 use App\Models\IssuedVoucher;
 use App\Models\VoucherOrder;
-use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class VoucherIssuer
 {
@@ -17,8 +19,12 @@ class VoucherIssuer
 
     public function issueForOrder(VoucherOrder $order): void
     {
+        // Callers must not read anything inside an outer transaction before this lock: see
+        // FlywireNotificationController.
         DB::transaction(function () use ($order): void {
             $order = VoucherOrder::query()->with('items.issuedVouchers')->lockForUpdate()->findOrFail($order->id);
+
+            $lateItems = [];
 
             foreach ($order->items as $item) {
                 $existing = $item->issuedVouchers()->count();
@@ -27,6 +33,21 @@ class VoucherIssuer
                 for ($i = 0; $i < $needed; $i++) {
                     $this->createIssuedVoucher($order, $item);
                 }
+
+                if ($needed > 0 && FixedPeriodValidity::fromArray($item->voucher_snapshot)?->isSalesClosed()) {
+                    $lateItems[] = $item->id;
+                }
+            }
+
+            // The money was taken for an order placed while on sale, so it is honoured and
+            // flagged for staff rather than discarded.
+            if ($lateItems !== []) {
+                $order->metadata = array_merge($order->metadata ?? [], ['confirmed_after_booking_closed' => true]);
+
+                Log::warning('Voucher payment confirmed after the booking period closed.', [
+                    'voucher_order_id' => $order->id,
+                    'voucher_order_item_ids' => $lateItems,
+                ]);
             }
 
             $order->forceFill([
@@ -44,11 +65,14 @@ class VoucherIssuer
 
     public function deliverUndeliveredForOrder(int $orderId): void
     {
-        VoucherOrder::query()
-            ->find($orderId)?->issuedVouchers()
-            ->whereNull('delivered_at')
-            ->with('orderItem.order')
-            ->each(fn (IssuedVoucher $voucher) => $this->emails->sendIssued($voucher));
+        // Simultaneous callbacks would otherwise each email the same vouchers.
+        Cache::lock('voucher-delivery:'.$orderId, 300)->get(function () use ($orderId): void {
+            VoucherOrder::query()
+                ->find($orderId)?->issuedVouchers()
+                ->whereNull('delivered_at')
+                ->with('orderItem.order')
+                ->each(fn (IssuedVoucher $voucher) => $this->emails->sendIssued($voucher));
+        });
     }
 
     private function createIssuedVoucher(VoucherOrder $order, $item): IssuedVoucher
@@ -79,6 +103,7 @@ class VoucherIssuer
                     'expires_at' => $dates['expires_at'],
                     'status' => 'active',
                     'metadata' => [
+                        'validity' => FixedPeriodValidity::fromArray($snapshot)?->toArray(),
                         'verification_url' => route('voucher.verify', ['token' => $token]),
                         'gift_from' => $snapshot['gift_from'] ?? null,
                         'purchase_for' => $snapshot['purchase_for'] ?? (
@@ -95,7 +120,9 @@ class VoucherIssuer
                         'price_option' => $snapshot['price_option'] ?? null,
                     ],
                 ]);
-            } catch (QueryException $e) {
+            } catch (UniqueConstraintViolationException $e) {
+                // Only a code or token collision is retried. A deadlock must reach the
+                // transaction, which the database has already rolled back.
                 if ($attempt === 7) {
                     throw $e;
                 }

@@ -8,9 +8,11 @@ use App\Models\VoucherPaymentEvent;
 use App\Services\Payments\Flywire\FlywireStatusMapper;
 use App\Services\Payments\Flywire\FlywireWebhookVerifier;
 use App\Services\Voucher\VoucherIssuer;
+use App\Services\Voucher\VoucherPaymentApplier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class FlywireNotificationController extends Controller
 {
@@ -19,6 +21,7 @@ class FlywireNotificationController extends Controller
         FlywireWebhookVerifier $verifier,
         FlywireStatusMapper $mapper,
         VoucherIssuer $issuer,
+        VoucherPaymentApplier $applier,
     ): JsonResponse {
         $rawBody = $request->getContent();
         $digest = $request->header('X-Flywire-Digest');
@@ -66,47 +69,52 @@ class FlywireNotificationController extends Controller
             }
         }
 
+        // Looked up before the transaction on purpose. Under InnoDB's REPEATABLE READ a plain
+        // read inside it would fix the snapshot before the order lock is held, and a waiting
+        // callback would then not see the vouchers the first one had just issued.
+        $orderNumber = data_get($payload, 'data.external_reference')
+            ?: data_get($payload, 'external_reference')
+            ?: data_get($payload, 'payment.external_reference')
+            ?: data_get($payload, 'reference');
+
+        $paymentId = data_get($payload, 'data.payment_id')
+            ?: data_get($payload, 'payment.id')
+            ?: data_get($payload, 'payment_id');
+
+        // The order number decides. The payment id is only a fallback, and never when
+        // empty: that would match any order still waiting for one.
+        $orderId = filled($orderNumber)
+            ? VoucherOrder::query()->where('order_number', $orderNumber)->value('id')
+            : null;
+
+        if (! $orderId && filled($paymentId)) {
+            $orderId = VoucherOrder::query()->where('flywire_payment_id', $paymentId)->value('id');
+        }
+
         try {
-            DB::transaction(function () use ($event, $payload, $status, $mapper, $issuer): void {
-                $orderNumber = data_get($payload, 'data.external_reference')
-                    ?: data_get($payload, 'external_reference')
-                    ?: data_get($payload, 'payment.external_reference')
-                    ?: data_get($payload, 'reference');
-
-                $paymentId = data_get($payload, 'data.payment_id')
-                    ?: data_get($payload, 'payment.id')
-                    ?: data_get($payload, 'payment_id');
-
-                $order = VoucherOrder::query()
-                    ->where('order_number', $orderNumber)
-                    ->orWhere('flywire_payment_id', $paymentId)
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($order) {
-                    $order->forceFill([
-                        'payment_status' => $mapper->paymentStatus($status),
-                        'order_status' => $mapper->shouldIssue($status) ? 'processing' : $order->order_status,
-                        'flywire_payment_id' => $paymentId ?: $order->flywire_payment_id,
-                        'flywire_payment_reference' => data_get($payload, 'data.payment_id', data_get($payload, 'payment.reference', $order->flywire_payment_reference)),
-                        'flywire_status' => $status,
-                    ])->save();
-
-                    $event->voucher_order_id = $order->id;
-
-                    if ($mapper->shouldIssue($status)) {
-                        $issuer->issueForOrder($order);
-                    }
+            DB::transaction(function () use ($event, $payload, $status, $applier, $orderId, $paymentId): void {
+                if ($orderId) {
+                    $applier->apply(
+                        (int) $orderId,
+                        $status,
+                        $paymentId ? (string) $paymentId : null,
+                        data_get($payload, 'data.payment_id', data_get($payload, 'payment.reference')),
+                        $payload,
+                    );
+                } else {
+                    Log::warning('Flywire notification did not match any voucher order.', ['voucher_payment_event_id' => $event->id]);
                 }
 
-                $event->forceFill([
+                // Re-read, so a retried transaction writes every column again.
+                VoucherPaymentEvent::query()->lockForUpdate()->findOrFail($event->id)->forceFill([
+                    'voucher_order_id' => $orderId,
                     'gateway_status' => $status,
                     'processed_at' => now(),
-                    'processing_error' => null,
+                    'processing_error' => $orderId ? null : 'No matching voucher order.',
                 ])->save();
-            });
+            }, 3);
         } catch (\Throwable $e) {
-            $event->forceFill(['processing_error' => $e->getMessage()])->save();
+            $event->newQuery()->whereKey($event->id)->update(['processing_error' => $e->getMessage()]);
             report($e);
 
             return response()->json(['ok' => false], 500);

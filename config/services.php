@@ -89,6 +89,10 @@ return [
         'publication_cron_token' => env('BLOG_NEWS_PUBLICATION_CRON_TOKEN'),
     ],
 
+    'gift_vouchers' => [
+        'expiration_cron_token' => env('GIFT_VOUCHER_CRON_TOKEN'),
+    ],
+
     'events' => [
         'schedule_cron_token' => env('EVENT_SCHEDULE_CRON_TOKEN'),
     ],

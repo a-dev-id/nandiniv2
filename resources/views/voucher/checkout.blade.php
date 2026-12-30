@@ -59,6 +59,7 @@
                     @foreach ($cart['lines'] as $line)
                         <div class="border-b border-slate-300 pb-4">
                             <p class="text-sm font-semibold text-slate-700">{{ $line['voucher']->title }} x {{ $line['quantity'] }}</p>
+                            @include('voucher.partials.validity', ['validity' => $line['voucher']->fixedPeriod(), 'class' => 'mt-2'])
                             @if (filled(data_get($line, 'price_option.label')))
                                 <p class="mt-1 text-xs font-medium text-slate-700">Room: {{ data_get($line, 'price_option.label') }}</p>
                             @endif

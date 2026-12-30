@@ -17,6 +17,29 @@ class PaymentController extends Controller
             403
         );
 
+        $thankYou = fn () => redirect()->route('voucher.order.thank-you', [
+            'orderNumber' => $order->order_number,
+            'token' => $accessToken,
+        ]);
+
+        if (in_array($order->payment_status, ['paid', 'failed', 'cancelled'], true)) {
+            return $thankYou();
+        }
+
+        // Money has arrived and is being checked: do not ask for it again.
+        if (isset($order->metadata['payment_review'])) {
+            return $thankYou();
+        }
+
+        // Do not open a new payment for a product that has since closed. The order is left
+        // as it is: a payment already under way must still be able to confirm.
+        $unavailable = $order->items()->with('voucher')->get()
+            ->contains(fn ($item): bool => $item->voucher_id !== null && ! $item->voucher?->isAvailableForPurchase());
+
+        if ($unavailable) {
+            return $thankYou()->with('status', 'A voucher in this order is no longer available, so a new payment cannot be started. If you have already paid, your payment will still be processed.');
+        }
+
         if ($order->flywire_hosted_form_url) {
             return redirect()->away($order->flywire_hosted_form_url);
         }

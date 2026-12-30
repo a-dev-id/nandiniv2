@@ -8,6 +8,9 @@
     <section class="bg-[#F7F7F7] px-6 pb-14 pt-36 md:pb-20">
         <div class="mx-auto max-w-6xl">
             <h1 class="text-2xl uppercase text-slate-700 sm:text-4xl">Your Voucher Cart</h1>
+            @if ($removalNotice ?? null)
+                <p class="mt-4 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ $removalNotice }}</p>
+            @endif
             @if (session('status'))
                 <p class="mt-4 border border-[#A88444]/30 bg-white px-4 py-3 text-sm text-slate-700">{{ session('status') }}</p>
             @endif
@@ -37,6 +40,7 @@
                                         <p class="mt-1 text-sm text-slate-600">
                                             {{ $money->format($line['base_unit_price'], $line['currency']) }}{{ $money->priceTypeSuffix($line['price_type']) }} each
                                         </p>
+                                        @include('voucher.partials.validity', ['validity' => $line['voucher']->fixedPeriod()])
                                     </div>
                                     <div>
                                         <label class="block text-xs uppercase tracking-[0.08em] text-slate-700">Quantity</label>

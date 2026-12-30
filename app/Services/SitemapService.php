@@ -306,9 +306,9 @@ class SitemapService
             ));
 
         $vouchers = Voucher::query()
-            ->active()
+            ->availableForPurchase()
             ->ordered()
-            ->get(['id', 'slug', 'selling_price', 'discount_percentage', 'is_active', 'updated_at'])
+            ->get(['id', 'slug', 'selling_price', 'discount_percentage', 'is_active', 'updated_at', 'validity_type', 'booking_start_date', 'booking_expiry_date', 'stay_start_date', 'stay_end_date', 'minimum_stay_nights', 'deleted_at'])
             ->filter(fn (Voucher $voucher) => $voucher->purchasable)
             ->map(fn (Voucher $voucher) => $this->entry(
                 route('voucher.show', $voucher),

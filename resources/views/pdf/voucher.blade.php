@@ -34,7 +34,8 @@
 <body>
 @php
     $isGiftVoucher = data_get($voucher->metadata, 'purchase_for') === 'gift';
-    $termsSections = app(\App\Services\Voucher\VoucherTermsFormatter::class)->sections($voucher->terms_snapshot);
+    $validity = \App\Services\Voucher\FixedPeriodValidity::fromIssued($voucher);
+    $termsSections = app(\App\Services\Voucher\VoucherTermsFormatter::class)->sections($voucher->terms_snapshot, $validity, listPeriods: false);
 @endphp
 <div class="outer">
     <div class="inner">
@@ -56,8 +57,14 @@
             @if (filled(data_get($voucher->metadata, 'price_option.label')))
                 <tr><td class="label">Room Type</td><td class="value">{{ data_get($voucher->metadata, 'price_option.label') }}</td></tr>
             @endif
-            <tr><td class="label">Valid From</td><td class="value">{{ $voucher->valid_from?->format('d F Y') ?? 'Immediately' }}</td></tr>
-            <tr><td class="label">Valid Until</td><td class="value">{{ $voucher->expires_at?->format('d F Y') ?? 'No expiry date' }}</td></tr>
+            @if ($validity)
+                @foreach ($validity->rows() as $label => $value)
+                    <tr><td class="label">{{ $label }}</td><td class="value">{{ $value }}</td></tr>
+                @endforeach
+            @else
+                <tr><td class="label">Valid From</td><td class="value">{{ $voucher->valid_from?->format('d F Y') ?? 'Immediately' }}</td></tr>
+                <tr><td class="label">Valid Until</td><td class="value">{{ $voucher->expires_at?->format('d F Y') ?? 'No expiry date' }}</td></tr>
+            @endif
         </table>
 
         <table class="gift">

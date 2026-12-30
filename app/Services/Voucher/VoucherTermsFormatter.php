@@ -7,8 +7,12 @@ class VoucherTermsFormatter
     /**
      * @return array<int, array{title: string, html: string}>
      */
-    public function sections(?string $html): array
+    public function sections(?string $html, ?FixedPeriodValidity $validity = null, bool $listPeriods = true): array
     {
+        if ($validity) {
+            return $this->fixedPeriodSections($html, $validity, $listPeriods);
+        }
+
         $html = trim((string) $html);
 
         if ($html === '') {
@@ -52,6 +56,46 @@ class VoucherTermsFormatter
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * The usual terms with any "valid for one year" wording replaced by the voucher's own
+     * booking and stay periods.
+     *
+     * @return array<int, array{title: string, html: string}>
+     */
+    private function fixedPeriodSections(?string $html, FixedPeriodValidity $validity, bool $listPeriods): array
+    {
+        $sections = $this->sections($html);
+        $oneYear = '~\b(?:(?:12|twelve)[\s-]+months?|(?:1|one|a)[\s-]+year|365[\s-]+days)\b~i';
+
+        foreach (['li', 'p'] as $tag) {
+            foreach ($sections as $index => $section) {
+                $sections[$index]['html'] = preg_replace_callback(
+                    '~<'.$tag.'\b[^>]*>.*?</'.$tag.'>~is',
+                    function (array $match) use ($oneYear): string {
+                        $text = html_entity_decode(strip_tags($match[0]));
+
+                        return preg_match($oneYear, $text) && stripos($text, 'valid') !== false ? '' : $match[0];
+                    },
+                    $section['html'],
+                ) ?? $section['html'];
+            }
+        }
+
+        $items = [];
+
+        // Documents that already print the periods in their own table skip them here.
+        foreach ($listPeriods ? $validity->rows() : [] as $label => $value) {
+            $items[] = '<li>'.e($label.': '.$value).'</li>';
+        }
+
+        $items[] = '<li>'.e('Check-in must be on or after '.FixedPeriodValidity::format($validity->stayStart)
+            .' and check-out on or before '.FixedPeriodValidity::format($validity->stayEnd).'.').'</li>';
+
+        $sections[0]['html'] = '<ul>'.implode('', $items).'</ul>'.$sections[0]['html'];
+
+        return $sections;
     }
 
     /**

@@ -5,10 +5,9 @@ namespace App\Http\Controllers\Voucher;
 use App\Contracts\Payments\PaymentGateway;
 use App\Http\Controllers\Controller;
 use App\Models\VoucherOrder;
-use App\Services\Payments\Flywire\FlywireStatusMapper;
-use App\Services\Voucher\VoucherIssuer;
+use App\Services\Payments\Flywire\FlywirePaymentAmount;
+use App\Services\Voucher\VoucherPaymentApplier;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -27,8 +26,7 @@ class OrderController extends Controller
     public function checkPayment(
         string $orderNumber,
         PaymentGateway $gateway,
-        FlywireStatusMapper $mapper,
-        VoucherIssuer $issuer,
+        VoucherPaymentApplier $applier,
     ): RedirectResponse {
         $order = $this->findAuthorizedOrder($orderNumber);
         $paymentId = $order->flywire_payment_id ?: $order->flywire_payment_reference;
@@ -60,25 +58,24 @@ class OrderController extends Controller
                 ->with('status', 'We could not match this Flywire payment to the order. Please contact us for assistance.');
         }
 
-        DB::transaction(function () use ($order, $payment, $mapper): void {
-            $lockedOrder = VoucherOrder::query()->lockForUpdate()->findOrFail($order->id);
-            $lockedOrder->forceFill([
-                'payment_status' => $mapper->paymentStatus($payment->status),
-                'order_status' => $mapper->shouldIssue($payment->status) ? 'processing' : $lockedOrder->order_status,
-                'flywire_payment_id' => $payment->paymentId ?: $lockedOrder->flywire_payment_id,
-                'flywire_payment_reference' => $payment->paymentId ?: $lockedOrder->flywire_payment_reference,
-                'flywire_status' => $payment->status,
-            ])->save();
-        });
+        // The payment record does not always carry the amount; the signed callback does.
+        $amounts = FlywirePaymentAmount::isPresent($payment->raw)
+            ? $payment->raw
+            : (array) $order->paymentEvents()
+                ->where('gateway_payment_id', $payment->paymentId)
+                ->latest('id')
+                ->first()?->payload;
 
-        if ($mapper->shouldIssue($payment->status)) {
-            $issuer->issueForOrder($order);
-        }
+        $applier->apply($order->id, $payment->status, $payment->paymentId ?: null, $payment->paymentId ?: null, $amounts);
 
-        return $this->redirectToOrder($order->fresh())
-            ->with('status', $mapper->shouldIssue($payment->status)
-                ? 'Payment confirmed. Your voucher is ready.'
-                : 'Flywire is still processing your payment.');
+        $order = $order->fresh();
+
+        return $this->redirectToOrder($order)
+            ->with('status', match (true) {
+                $order->payment_status === 'paid' => 'Payment confirmed. Your voucher is ready.',
+                isset($order->metadata['payment_review']) => 'We have received your payment and need to check it. Our team will contact you.',
+                default => 'Flywire is still processing your payment.',
+            });
     }
 
     private function render(string $orderNumber): View
@@ -104,7 +101,8 @@ class OrderController extends Controller
         $submittedToken = $token ?: $sessionToken;
         $tokenIsValid = $submittedToken && $order->access_token_hash && hash_equals($order->access_token_hash, hash('sha256', $submittedToken));
 
-        abort_unless($member?->id === $order->member_id || $tokenIsValid, 403);
+        // Both ids are null for a logged-out visitor on a guest order, which must not match.
+        abort_unless(($member && $member->id === $order->member_id) || $tokenIsValid, 403);
 
         return $order;
     }

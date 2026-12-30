@@ -20,8 +20,8 @@ class VoucherController extends Controller
 
         return view('voucher.index', [
             'landingPage' => $landingPage,
-            'featuredVouchers' => Voucher::query()->with('category')->active()->featured()->ordered()->limit(7)->get(),
-            'allVouchers' => Voucher::query()->with('category')->active()->cheapestFirst()->get(),
+            'featuredVouchers' => Voucher::query()->with('category')->availableForPurchase()->featured()->ordered()->limit(7)->get(),
+            'allVouchers' => Voucher::query()->with('category')->availableForPurchase()->cheapestFirst()->get(),
             'cartCount' => $cart->countUnits(),
         ]);
     }
@@ -32,7 +32,7 @@ class VoucherController extends Controller
 
         return view('voucher.category', [
             'category' => $voucherCategory,
-            'vouchers' => $voucherCategory->vouchers()->with('category')->active()->ordered()->get(),
+            'vouchers' => $voucherCategory->vouchers()->with('category')->availableForPurchase()->ordered()->get(),
             'cartCount' => $cart->countUnits(),
         ]);
     }
@@ -45,7 +45,7 @@ class VoucherController extends Controller
             'voucher' => $voucher->load('category'),
             'relatedVouchers' => Voucher::query()
                 ->with('category')
-                ->active()
+                ->availableForPurchase()
                 ->whereKeyNot($voucher->id)
                 ->when($voucher->voucher_category_id, fn ($query) => $query->where('voucher_category_id', $voucher->voucher_category_id))
                 ->ordered()

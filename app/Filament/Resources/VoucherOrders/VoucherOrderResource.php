@@ -35,7 +35,32 @@ class VoucherOrderResource extends Resource
             Placeholder::make('flywire')
                 ->label('Payment Reference')
                 ->content(fn($record) => $record?->flywire_payment_reference ?: $record?->flywire_payment_id ?: '-'),
+            Placeholder::make('late_confirmation')
+                ->label('Attention')
+                ->content('Payment was confirmed after the promotional booking period had closed. The vouchers were issued with their original validity.')
+                ->visible(fn($record) => (bool) data_get($record?->metadata, 'confirmed_after_booking_closed'))
+                ->columnSpanFull(),
+            Placeholder::make('payment_review')
+                ->label('Vouchers held: payment amount mismatch')
+                ->content(fn($record): string => static::reviewSummary($record))
+                ->visible(fn($record) => (bool) data_get($record?->metadata, 'payment_review'))
+                ->columnSpanFull(),
+            Placeholder::make('additional_payments')
+                ->label('Additional payment received - check for a refund')
+                ->content(fn($record): string => implode(', ', (array) data_get($record?->metadata, 'additional_payment_ids')))
+                ->visible(fn($record) => (bool) data_get($record?->metadata, 'additional_payment_ids'))
+                ->columnSpanFull(),
         ])->columns(2);
+    }
+
+    private static function reviewSummary(VoucherOrder $order): string
+    {
+        $review = (array) data_get($order->metadata, 'payment_review');
+        $money = fn (mixed $subunits, ?string $currency): string => $currency.' '.number_format((float) $subunits / 100, 2);
+
+        return 'Expected '.$money($review['expected_subunits'] ?? 0, $review['expected_currency'] ?? '')
+            .', Flywire reported '.$money($review['received_subunits'] ?? 0, $review['received_currency'] ?? '')
+            .' (payment '.($review['payment_id'] ?? '-').'). Check the payment in the Flywire portal before issuing.';
     }
 
     public static function table(Table $table): Table

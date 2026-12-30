@@ -7,6 +7,7 @@ use App\Filament\Resources\Vouchers\Pages\EditVoucher;
 use App\Filament\Resources\Vouchers\Pages\ListVouchers;
 use App\Filament\Resources\Vouchers\Schemas\VoucherForm;
 use App\Models\Voucher;
+use App\Services\Voucher\FixedPeriodValidity;
 use App\Services\Voucher\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -19,7 +20,9 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 class VoucherResource extends Resource
@@ -61,12 +64,70 @@ class VoucherResource extends Resource
                     ->description(fn (Voucher $record): ?string => $record->has_discount ? $record->discount_percentage.'% off '.app(MoneyFormatter::class)->format($record->selling_price, $record->currency) : null)
                     ->sortable(),
                 ToggleColumn::make('is_featured')->label('Featured'),
-                ToggleColumn::make('is_active')->label('Active'),
+                ToggleColumn::make('is_active')
+                    ->label('Active')
+                    // An expired promotion needs new dates before it can be switched on.
+                    ->disabled(fn (Voucher $record): bool => ! $record->is_active && (bool) $record->fixedPeriod()?->isSalesClosed()),
+                TextColumn::make('availability')
+                    ->label('Availability Status')
+                    ->badge()
+                    ->state(fn (Voucher $record): string => $record->availabilityStatus())
+                    ->formatStateUsing(fn (string $state): string => Voucher::AVAILABILITY_LABELS[$state])
+                    ->color(fn (string $state): string => match ($state) {
+                        'active' => 'success',
+                        'upcoming' => 'info',
+                        'expired' => 'danger',
+                        default => 'gray',
+                    })
+                    ->description(fn (Voucher $record): ?string => match (true) {
+                        $record->auto_expired_at !== null => 'Automatically expired at '.$record->auto_expired_at->timezone(FixedPeriodValidity::TIMEZONE)->format('d M Y H:i'),
+                        $record->deactivation_reason === Voucher::DEACTIVATED_MANUALLY => 'Disabled by an administrator',
+                        default => null,
+                    }),
+                TextColumn::make('validity_type')
+                    ->label('Validity Type')
+                    ->formatStateUsing(fn (string $state): string => $state === Voucher::VALIDITY_FIXED_PERIOD ? 'Fixed Period' : 'Standard Validity'),
+                TextColumn::make('booking_period')
+                    ->label('Booking Period')
+                    ->state(fn (Voucher $record): ?string => $record->fixedPeriod()?->bookingPeriodLabel())
+                    ->placeholder('-')
+                    ->toggleable(),
+                TextColumn::make('stay_period')
+                    ->label('Stay Period')
+                    ->state(fn (Voucher $record): ?string => $record->fixedPeriod()?->stayPeriodLabel())
+                    ->placeholder('-')
+                    ->toggleable(),
+                TextColumn::make('minimum_stay')
+                    ->label('Minimum Stay')
+                    ->state(fn (Voucher $record): ?string => $record->fixedPeriod()?->nightsLabel())
+                    ->placeholder('-')
+                    ->toggleable(),
+                TextColumn::make('updated_at')
+                    ->label('Last updated at')
+                    ->dateTime('d M Y H:i')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('sort_order')
                     ->label('Order')
                     ->numeric()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                SelectFilter::make('validity')
+                    ->label('Validity Type')
+                    ->options(['standard' => 'Standard Validity', 'fixed' => 'Fixed Period'])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'standard' => $query->where('validity_type', '!=', Voucher::VALIDITY_FIXED_PERIOD),
+                        'fixed' => $query->where('validity_type', Voucher::VALIDITY_FIXED_PERIOD),
+                        default => $query,
+                    }),
+                SelectFilter::make('availability')
+                    ->label('Availability Status')
+                    ->options(['active' => 'Active', 'upcoming' => 'Upcoming', 'expired' => 'Expired', 'inactive' => 'Inactive'])
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->withAvailabilityStatus($data['value'])
+                        : $query),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);

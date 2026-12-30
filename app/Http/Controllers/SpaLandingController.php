@@ -60,7 +60,7 @@ class SpaLandingController extends Controller
         }
 
         return Voucher::query()
-            ->active()
+            ->availableForPurchase()
             ->where('voucher_type', 'spa')
             ->with('category')
             ->ordered()

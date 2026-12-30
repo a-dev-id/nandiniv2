@@ -16,6 +16,11 @@ class CheckoutController extends Controller
     {
         $cartData = $cart->refresh();
 
+        // The cart page explains what was removed.
+        if ($cart->pendingRemovals() !== []) {
+            return redirect()->route('voucher.cart.index');
+        }
+
         if ($cartData['lines']->isEmpty()) {
             return redirect()->route('voucher.cart.index')->withErrors(['cart' => 'Your voucher cart is empty.']);
         }
@@ -50,7 +55,12 @@ class CheckoutController extends Controller
         } catch (\Throwable $e) {
             report($e);
 
-            return back()->withErrors(['checkout' => $e->getMessage()])->withInput();
+            // Our own messages are meant for the customer; database errors are not.
+            $message = $e instanceof \RuntimeException && ! $e instanceof \PDOException
+                ? $e->getMessage()
+                : 'We could not start your payment. Please try again or contact us.';
+
+            return back()->withErrors(['checkout' => $message])->withInput();
         }
 
         return redirect()->route('voucher.payment.start', $order->order_number);
