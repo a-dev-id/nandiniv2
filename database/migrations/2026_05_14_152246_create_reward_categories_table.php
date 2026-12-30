@@ -21,10 +21,21 @@ return new class extends Migration
 
             $table->timestamps();
         });
+
+        Schema::table('rewards', function (Blueprint $table) {
+            $table->foreign('reward_category_id')
+                ->references('id')
+                ->on('reward_categories')
+                ->nullOnDelete();
+        });
     }
 
     public function down(): void
     {
+        Schema::table('rewards', function (Blueprint $table) {
+            $table->dropForeign(['reward_category_id']);
+        });
+
         Schema::dropIfExists('reward_categories');
     }
 };

@@ -11,10 +11,8 @@ return new class extends Migration
         Schema::create('rewards', function (Blueprint $table) {
             $table->id();
 
-            $table->foreignId('reward_category_id')
-                ->nullable()
-                ->constrained('reward_categories')
-                ->nullOnDelete();
+            // The foreign key is added by the next migration, which creates reward_categories.
+            $table->foreignId('reward_category_id')->nullable();
 
             $table->string('title');
             $table->string('slug')->unique();

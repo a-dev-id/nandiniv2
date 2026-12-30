@@ -124,8 +124,8 @@ return new class extends Migration
 
         Schema::table('affiliates', function (Blueprint $table): void {
             $table->string('password')->nullable(false)->change();
-            $table->dropUnique(['user_id']);
             $table->dropForeign(['user_id']);
+            $table->dropUnique(['user_id']);
             $table->dropForeign(['created_by']);
             $table->dropForeign(['approved_by']);
             $table->dropForeign(['rejected_by']);

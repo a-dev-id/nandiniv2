@@ -67,8 +67,9 @@ return new class extends Migration
         });
 
         Schema::table('affiliates', function (Blueprint $table): void {
+            $table->dropForeign(['user_id']);
             $table->dropUnique(['user_id']);
-            $table->dropConstrainedForeignId('user_id');
+            $table->dropColumn('user_id');
         });
 
         if ($affiliateRoleId && $legacyUserIds !== []) {
