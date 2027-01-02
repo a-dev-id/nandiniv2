@@ -18,6 +18,13 @@ class FestiveLandingTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['features.disable_festive_feature' => false]);
+    }
+
     public function test_festive_route_uses_shared_site_layout_and_seeded_content(): void
     {
         $route = Route::getRoutes()->match(Request::create('https://'.config('domains.main').'/festive-season'));

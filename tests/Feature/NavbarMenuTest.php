@@ -6,6 +6,13 @@ use Tests\TestCase;
 
 class NavbarMenuTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['features.disable_festive_feature' => false]);
+    }
+
     public function test_sidebar_navigation_uses_the_requested_order_and_more_group(): void
     {
         $response = $this->blade('<x-layouts.navbar />');

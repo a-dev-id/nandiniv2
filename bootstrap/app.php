@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureAffiliateRegistrationEnabled;
 use App\Http\Middleware\EnsureAffiliateRegistrationGuest;
 use App\Http\Middleware\EnsureSpaSiteEnabled;
 use App\Http\Middleware\RedirectDisabledAffiliate;
+use App\Http\Middleware\RedirectDisabledFestive;
 use App\Http\Middleware\RedirectDisabledMembership;
 use App\Http\Middleware\RedirectDisabledVoucher;
 use Illuminate\Foundation\Application;
@@ -40,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'affiliate.registration.enabled' => EnsureAffiliateRegistrationEnabled::class,
             'affiliate.enabled' => RedirectDisabledAffiliate::class,
             'affiliate.registration.guest' => EnsureAffiliateRegistrationGuest::class,
+            'festive.enabled' => RedirectDisabledFestive::class,
             'membership.enabled' => RedirectDisabledMembership::class,
             'spa.enabled' => EnsureSpaSiteEnabled::class,
             'voucher.enabled' => RedirectDisabledVoucher::class,

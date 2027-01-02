@@ -12,6 +12,13 @@ class SitemapTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['features.disable_festive_feature' => false]);
+    }
+
     public function test_sitemap_includes_public_static_pages_and_published_content(): void
     {
         $baseUrl = 'https://'.config('domains.main');

@@ -362,9 +362,11 @@ Route::domain(config('domains.main'))->group(function (): void {
     |--------------------------------------------------------------------------
     */
     Route::get('/festive-season', FestiveLandingController::class)
+        ->middleware('festive.enabled')
         ->name('festive.index');
 
     Route::get('/festive-season/{festiveEvent:slug}', FestiveEventController::class)
+        ->middleware('festive.enabled')
         ->name('festive.show');
 
     /*

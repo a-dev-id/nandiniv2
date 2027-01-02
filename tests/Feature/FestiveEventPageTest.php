@@ -18,6 +18,13 @@ class FestiveEventPageTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['features.disable_festive_feature' => false]);
+    }
+
     public function test_christmas_detail_page_uses_shared_layout_and_seeded_content(): void
     {
         $url = 'https://'.config('domains.main').'/festive-season/christmas-dinner';

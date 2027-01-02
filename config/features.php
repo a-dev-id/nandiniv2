@@ -8,4 +8,6 @@ return [
         env('APP_ENV', 'production') !== 'production',
     ),
     'disable_voucher_feature' => ! (bool) env('VOUCHER_ENABLED', true),
+    // Seasonal: the festive pages stay off unless FESTIVE_ENABLED=true.
+    'disable_festive_feature' => ! (bool) env('FESTIVE_ENABLED', false),
 ];

@@ -3,6 +3,7 @@ $member = auth('member')->user();
 $membershipDisabled = (bool) config('features.disable_membership_feature');
 $affiliateDisabled = (bool) config('features.disable_affiliate_feature');
 $voucherDisabled = (bool) config('features.disable_voucher_feature');
+$festiveDisabled = (bool) config('features.disable_festive_feature');
 $affiliateContext = request()->routeIs('affiliate.*');
 $navigationAffiliate = $affiliateContext ? auth('affiliate')->user() : null;
 $affiliateDisplayName = trim((string) ($navigationAffiliate?->name ?: 'Affiliate'));
@@ -259,9 +260,11 @@ $navbarStartsSolid = (request()->routeIs('voucher.*') && ! request()->routeIs('v
                         Home
                     </a>
 
+                    @unless ($festiveDisabled)
                     <a href="{{ $mainRoute('festive.index') }}" data-menu-item="festive-season" class="block text-[12px] leading-6 uppercase text-left tracking-[0.08em] font-medium sm:text-[14px]">
                         Festive Season
                     </a>
+                    @endunless
 
                     {{-- Dropdown: Accommodations --}}
                     <div>

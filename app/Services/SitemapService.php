@@ -77,12 +77,15 @@ class SitemapService
             ['route' => 'blog.index', 'changefreq' => 'daily', 'priority' => '0.8'],
             ['route' => 'awards.index', 'changefreq' => 'monthly', 'priority' => '0.6'],
             ['route' => 'events.index', 'changefreq' => 'weekly', 'priority' => '0.7'],
-            ['route' => 'festive.index', 'changefreq' => 'weekly', 'priority' => '0.8'],
             ['route' => 'gallery.index', 'changefreq' => 'monthly', 'priority' => '0.6'],
             ['route' => 'guest-reviews.index', 'changefreq' => 'monthly', 'priority' => '0.6'],
             ['route' => 'faq.index', 'changefreq' => 'monthly', 'priority' => '0.5'],
             ['route' => 'contact.index', 'changefreq' => 'monthly', 'priority' => '0.6'],
         ];
+
+        if (! config('features.disable_festive_feature')) {
+            $urls[] = ['route' => 'festive.index', 'changefreq' => 'weekly', 'priority' => '0.8'];
+        }
 
         if (! config('features.disable_membership_feature')) {
             $urls[] = ['route' => 'membership.index', 'changefreq' => 'monthly', 'priority' => '0.7'];
@@ -213,6 +216,10 @@ class SitemapService
 
     private function festiveEventUrls(): Collection
     {
+        if (config('features.disable_festive_feature')) {
+            return collect();
+        }
+
         return FestiveEvent::query()
             ->published()
             ->orderBy('sort_order')

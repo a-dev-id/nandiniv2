@@ -11,6 +11,7 @@ $socialLinks = [
 $membershipDisabled = (bool) config('features.disable_membership_feature');
 $affiliateDisabled = (bool) config('features.disable_affiliate_feature');
 $voucherDisabled = (bool) config('features.disable_voucher_feature');
+$festiveDisabled = (bool) config('features.disable_festive_feature');
 $voucherUrl = route('voucher.index');
 
 $mainDomainBase = rtrim(request()->getScheme() . '://' . config('domains.main'), '/');
@@ -147,7 +148,9 @@ $seoFooterLinks = \App\Models\Page::query()
                         <li><a href="{{ $voucherUrl }}" class="hover:underline">Gift Voucher</a></li>
                         @endunless
                         <li><a href="{{ $mainRoute('events.index') }}" class="hover:underline">Events</a></li>
+                        @unless ($festiveDisabled)
                         <li><a href="{{ $mainRoute('festive.index') }}" class="hover:underline">Festive Season</a></li>
+                        @endunless
                         @unless ($affiliateDisabled)
                         <li><a href="{{ route('affiliate.landing') }}" class="hover:underline">Affiliate Program</a></li>
                         @endunless
@@ -254,7 +257,9 @@ $seoFooterLinks = \App\Models\Page::query()
                         <a href="{{ $voucherUrl }}" class="hover:underline">Gift Voucher</a>
                         @endunless
                         <a href="{{ $mainRoute('events.index') }}" class="hover:underline">Events</a>
+                        @unless ($festiveDisabled)
                         <a href="{{ $mainRoute('festive.index') }}" class="hover:underline">Festive Season</a>
+                        @endunless
                         @unless ($affiliateDisabled)
                         <a href="{{ route('affiliate.landing') }}" class="hover:underline">Affiliate Program</a>
                         @endunless
